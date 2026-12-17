@@ -68,6 +68,8 @@ public class NetMCA {
         INSTANCE.registerMessage(SetPlayerGenderHandler.class, SetPlayerGender.class, 17, Side.SERVER);
         INSTANCE.registerMessage(SetupCompleteHandler.class, SetupComplete.class, 18, Side.SERVER);
         INSTANCE.registerMessage(BlueprintScanHandler.class, BlueprintScan.class, 19, Side.SERVER);
+        INSTANCE.registerMessage(SetTrackerTargetHandler.class, SetTrackerTarget.class, 20, Side.SERVER);
+        INSTANCE.registerMessage(DamageHeldItemHandler.class, DamageHeldItem.class, 21, Side.SERVER);
     }
 
     @SideOnly(Side.CLIENT)
@@ -579,7 +581,7 @@ public class NetMCA {
             List<NBTTagCompound> familyData = new ArrayList<>();
 
             player.world.loadedEntityList.stream().filter(e -> e instanceof EntityVillagerMCA).forEach(e -> villagers.add((EntityVillagerMCA)e));
-            villagers.stream().filter(e -> e.isMarriedTo(player.getUniqueID()) || e.playerIsParent(player)).forEach(e -> {
+            villagers.stream().filter(e -> e.isMarriedTo(player.getUniqueID()) || e.isPromisedTo(player.getUniqueID()) || e.playerIsParent(player)).forEach(e -> {
                 NBTTagCompound nbt = new NBTTagCompound();
                 e.writeEntityToNBT(nbt);
                 familyData.add(nbt);
@@ -625,6 +627,8 @@ public class NetMCA {
             if (screen instanceof GuiWhistle) {
                 GuiWhistle whistleScreen = (GuiWhistle)screen;
                 whistleScreen.setVillagerDataList(message.familyData);
+            } else if (screen instanceof mca.client.gui.GuiFamilyTree) {
+                ((mca.client.gui.GuiFamilyTree) screen).setFamilyData(message.familyData);
             }
             return null;
         }
@@ -861,6 +865,96 @@ public class NetMCA {
         public IMessage onMessage(BlueprintScan message, MessageContext ctx) {
             EntityPlayerMP player = ctx.getServerHandler().player;
             player.getServerWorld().addScheduledTask(() -> McaBlueprintManager.scan(player));
+            return null;
+        }
+    }
+
+    public static class SetTrackerTarget implements IMessage {
+        private UUID uuid;
+        private String name;
+
+        public SetTrackerTarget() {
+        }
+
+        public SetTrackerTarget(UUID uuid, String name) {
+            this.uuid = uuid;
+            this.name = name;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, uuid.toString());
+            ByteBufUtils.writeUTF8String(buf, name == null ? "" : name);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            uuid = UUID.fromString(ByteBufUtils.readUTF8String(buf));
+            name = ByteBufUtils.readUTF8String(buf);
+        }
+    }
+
+    public static class SetTrackerTargetHandler implements IMessageHandler<SetTrackerTarget, IMessage> {
+        @Override
+        public IMessage onMessage(SetTrackerTarget message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                ItemStack stack = null;
+                for (ItemStack candidate : player.inventory.mainInventory) {
+                    if (candidate.getItem() instanceof mca.items.ItemVillagerTracker) {
+                        stack = candidate;
+                        break;
+                    }
+                }
+                if (stack == null) {
+                    for (ItemStack candidate : player.inventory.offHandInventory) {
+                        if (candidate.getItem() instanceof mca.items.ItemVillagerTracker) {
+                            stack = candidate;
+                            break;
+                        }
+                    }
+                }
+                if (stack == null) {
+                    return;
+                }
+                Entity entity = player.getServerWorld().getEntityFromUuid(message.uuid);
+                if (entity instanceof EntityVillagerMCA) {
+                    mca.items.ItemVillagerTracker.setTarget(stack, (EntityVillagerMCA) entity);
+                } else {
+                    NBTTagCompound tag = stack.getTagCompound();
+                    if (tag == null) {
+                        tag = new NBTTagCompound();
+                        stack.setTagCompound(tag);
+                    }
+                    tag.setString(mca.items.ItemVillagerTracker.TAG_UUID, message.uuid.toString());
+                    tag.setString(mca.items.ItemVillagerTracker.TAG_NAME, message.name == null ? "" : message.name);
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class DamageHeldItem implements IMessage {
+        @Override
+        public void toBytes(ByteBuf buf) {
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+        }
+    }
+
+    public static class DamageHeldItemHandler implements IMessageHandler<DamageHeldItem, IMessage> {
+        @Override
+        public IMessage onMessage(DamageHeldItem message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                ItemStack stack = player.getHeldItemMainhand();
+                if (!player.capabilities.isCreativeMode
+                        && (stack.getItem() instanceof mca.items.ItemNeedleAndThread || stack.getItem() instanceof mca.items.ItemComb)) {
+                    stack.damageItem(1, player);
+                }
+            });
             return null;
         }
     }

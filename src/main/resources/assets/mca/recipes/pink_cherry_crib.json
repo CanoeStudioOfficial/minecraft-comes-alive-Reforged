@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "retrofuturetrailsandtales:cherry_fence"},
+    "C": {"item": "minecraft:pink_carpet"},
+    "P": {"item": "retrofuturetrailsandtales:cherry_planks"}
+  },
+  "result": {"item": "mca:pink_cherry_crib", "count": 1}
+}

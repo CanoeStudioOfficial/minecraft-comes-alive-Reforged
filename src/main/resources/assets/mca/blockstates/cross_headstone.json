@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "mca:cross_headstone"},
+    "facing=east": {"model": "mca:cross_headstone", "y": 90},
+    "facing=south": {"model": "mca:cross_headstone", "y": 180},
+    "facing=west": {"model": "mca:cross_headstone", "y": 270}
+  }
+}

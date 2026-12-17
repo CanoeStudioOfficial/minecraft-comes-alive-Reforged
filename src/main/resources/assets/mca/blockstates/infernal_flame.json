@@ -1,0 +1,90 @@
+{
+  "multipart": [
+    {
+      "apply": [
+        {
+          "model": "fire_floor0"
+        },
+        {
+          "model": "fire_floor1"
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "fire_side0"
+        },
+        {
+          "model": "fire_side1"
+        },
+        {
+          "model": "fire_side_alt0"
+        },
+        {
+          "model": "fire_side_alt1"
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "fire_side0",
+          "y": 90
+        },
+        {
+          "model": "fire_side1",
+          "y": 90
+        },
+        {
+          "model": "fire_side_alt0",
+          "y": 90
+        },
+        {
+          "model": "fire_side_alt1",
+          "y": 90
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "fire_side0",
+          "y": 180
+        },
+        {
+          "model": "fire_side1",
+          "y": 180
+        },
+        {
+          "model": "fire_side_alt0",
+          "y": 180
+        },
+        {
+          "model": "fire_side_alt1",
+          "y": 180
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "fire_side0",
+          "y": 270
+        },
+        {
+          "model": "fire_side1",
+          "y": 270
+        },
+        {
+          "model": "fire_side_alt0",
+          "y": 270
+        },
+        {
+          "model": "fire_side_alt1",
+          "y": 270
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "retrofuturetrailsandtales:bamboo_fence"},
+    "C": {"item": "minecraft:red_carpet"},
+    "P": {"item": "retrofuturetrailsandtales:bamboo_planks"}
+  },
+  "result": {"item": "mca:red_bamboo_crib", "count": 1}
+}

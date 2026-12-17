@@ -21,6 +21,8 @@ public final class Config implements Serializable {
     public int procreationCooldown;
     public int chanceToHaveTwins;
     public int marriageHeartsRequirement;
+    public int bouquetHeartsRequirement;
+    public int trackVillagerPositionEveryNTicks;
     public int babyGrowUpTime;
     public int childGrowUpTime;
     public int villagerSpawnerCap;
@@ -52,6 +54,8 @@ public final class Config implements Serializable {
         procreationCooldown = config.get("General", "Procreation Cooldown", 72000, "Time in ticks before villagers or players can procreate again. High-version MCA defaults to 72000 ticks.").getInt();
         chanceToHaveTwins = config.get("General", "Chance to Have Twins", 2, "Chance that you will have twins. Default is 2 for 2%.").getInt();
         marriageHeartsRequirement = config.get("General", "Marriage Hearts Requirement", 100, "Number of hearts required to get married.").getInt();
+        bouquetHeartsRequirement = config.get("General", "Bouquet Hearts Requirement", 10, "Number of hearts required to give a villager a bouquet.").getInt();
+        trackVillagerPositionEveryNTicks = config.get("General", "Tracker Update Interval", 200, "Number of ticks between villager tracker position updates.").getInt();
         babyGrowUpTime = config.get("General", "Baby Grow Up Time (Minutes)", 30, "Minutes it takes for a baby to be ready to grow up.").getInt();
         childGrowUpTime = config.get("General", "Child Grow Up Time (Minutes)", 60, "Minutes it takes for a child to grow into an adult.").getInt();
         villagerSpawnerCap = config.get("General", "Villager Spawner Cap", 5, "Maximum number of villagers that a spawner will create in the area before it stops.").getInt();

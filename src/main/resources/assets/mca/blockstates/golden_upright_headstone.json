@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "mca:golden_upright_headstone"},
+    "facing=east": {"model": "mca:golden_upright_headstone", "y": 90},
+    "facing=south": {"model": "mca:golden_upright_headstone", "y": 180},
+    "facing=west": {"model": "mca:golden_upright_headstone", "y": 270}
+  }
+}

@@ -174,9 +174,19 @@ public class EventHooks {
             EntityPlayer player = event.getEntityPlayer();
             EntityVillagerMCA villager = (EntityVillagerMCA)event.getTarget();
 
-            if (villager.getProfessionForge() == ProfessionsMCA.bandit) {
+            ItemStack held = player.getHeldItemMainhand();
+            if (held.getItem() instanceof mca.items.ItemPotionOfMetamorphosis) {
+                ((mca.items.ItemPotionOfMetamorphosis) held.getItem()).applyToVillager(player, villager, net.minecraft.util.EnumHand.MAIN_HAND);
+                event.setResult(Event.Result.ALLOW);
+            } else if (held.getItem() instanceof mca.items.ItemNeedleAndThread) {
+                player.openGui(MCA.getInstance(), Constants.GUI_ID_NEEDLE_AND_THREAD, player.world, villager.getEntityId(), 0, 0);
+                event.setResult(Event.Result.ALLOW);
+            } else if (held.getItem() instanceof mca.items.ItemComb) {
+                player.openGui(MCA.getInstance(), Constants.GUI_ID_COMB, player.world, villager.getEntityId(), 0, 0);
+                event.setResult(Event.Result.ALLOW);
+            } else if (villager.getProfessionForge() == ProfessionsMCA.bandit) {
                 event.setResult(Event.Result.DENY);
-            } else if (player.getHeldItemMainhand().getItem() == ItemsMCA.VILLAGER_EDITOR) {
+            } else if (held.getItem() == ItemsMCA.VILLAGER_EDITOR) {
                 player.openGui(MCA.getInstance(), Constants.GUI_ID_VILLAGEREDITOR, player.world, villager.getEntityId(), 0, 0);
                 event.setResult(Event.Result.ALLOW);
             } else {

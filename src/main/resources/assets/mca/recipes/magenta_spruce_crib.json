@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "minecraft:spruce_fence"},
+    "C": {"item": "minecraft:magenta_carpet"},
+    "P": {"item": "minecraft:spruce_planks"}
+  },
+  "result": {"item": "mca:magenta_spruce_crib", "count": 1}
+}

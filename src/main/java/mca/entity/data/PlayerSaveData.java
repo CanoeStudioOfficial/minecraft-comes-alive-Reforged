@@ -155,7 +155,7 @@ public class PlayerSaveData extends WorldSavedData {
     }
 
     public boolean isMarriedOrEngaged() {
-        return isMarried() || isEngaged();
+        return isMarried() || isEngaged() || isPromised();
     }
 
     public boolean isMarried() {
@@ -166,12 +166,27 @@ public class PlayerSaveData extends WorldSavedData {
         return marriageState == EnumMarriageState.ENGAGED && !Constants.ZERO_UUID.equals(spouseUUID);
     }
 
+    public boolean isPromised() {
+        return marriageState == EnumMarriageState.PROMISED && !Constants.ZERO_UUID.equals(spouseUUID);
+    }
+
     public boolean isMarriedTo(UUID uuid) {
         return isMarried() && spouseUUID.equals(uuid);
     }
 
     public boolean isEngagedTo(UUID uuid) {
         return isEngaged() && spouseUUID.equals(uuid);
+    }
+
+    public boolean isPromisedTo(UUID uuid) {
+        return isPromised() && spouseUUID.equals(uuid);
+    }
+
+    public void promise(UUID uuid, String name) {
+        spouseUUID = uuid;
+        marriageState = EnumMarriageState.PROMISED;
+        spouseName = name;
+        markDirty();
     }
 
     public void engage(UUID uuid, String name) {

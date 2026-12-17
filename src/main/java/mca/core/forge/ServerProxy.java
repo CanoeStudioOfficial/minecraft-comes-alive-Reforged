@@ -16,4 +16,8 @@ public class ServerProxy {
     public String getLanguageCode() {
         return "en_us";
     }
+
+    public void openBookGui(mca.books.Book book, net.minecraft.item.ItemStack stack) {
+        // Client-side only.
+    }
 }

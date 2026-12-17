@@ -105,6 +105,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     public static final DataParameter<BlockPos> WORKPLACE_POS = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BLOCK_POS);
     public static final DataParameter<BlockPos> HANGOUT_POS = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BLOCK_POS);
     public static final DataParameter<Boolean> SLEEPING = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BOOLEAN);
+    public static final DataParameter<Boolean> SIRBEN = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BOOLEAN);
 
     private static final Predicate<EntityVillagerMCA> BANDIT_TARGET_SELECTOR = (v) -> v.getProfessionForge() != ProfessionsMCA.bandit && v.getProfessionForge() != ProfessionsMCA.child;
     private static final Predicate<EntityLivingBase> VILLAGER_THREAT_SELECTOR = (target) -> target instanceof EntityMob
@@ -194,6 +195,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         this.dataManager.register(WORKPLACE_POS, BlockPos.ORIGIN);
         this.dataManager.register(HANGOUT_POS, BlockPos.ORIGIN);
         this.dataManager.register(SLEEPING, false);
+        this.dataManager.register(SIRBEN, false);
         this.setSilent(false);
     }
 
@@ -263,6 +265,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         set(HANGOUT_POS, new BlockPos(nbt.getInteger("hangoutX"), nbt.getInteger("hangoutY"), nbt.getInteger("hangoutZ")));
         set(WORKPLACE_POS, new BlockPos(nbt.getInteger("workplaceX"), nbt.getInteger("workplaceY"), nbt.getInteger("workplaceZ")));
         set(SLEEPING, nbt.getBoolean("sleeping"));
+        set(SIRBEN, nbt.getBoolean("sirben"));
         inventory.readInventoryFromNBT(nbt.getTagList("inventory", 10));
 
         // Vanilla Age doesn't apply from the superclass call. Causes children to revert to the starting age on world reload.
@@ -323,6 +326,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         nbt.setInteger("hangoutY", get(HANGOUT_POS).getY());
         nbt.setInteger("hangoutZ", get(HANGOUT_POS).getZ());
         nbt.setBoolean("sleeping", get(SLEEPING));
+        nbt.setBoolean("sirben", get(SIRBEN));
     }
 
     @Override
@@ -353,6 +357,12 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
             onEachServerUpdate();
         } else {
             onEachClientUpdate();
+        }
+
+        if (this.ticksExisted % 60 == 0 && this.rand.nextInt(50) == 0 && get(SIRBEN)) {
+            SoundEvent sirbenSound = EnumGender.byId(get(GENDER)) == EnumGender.FEMALE
+                    ? mca.core.minecraft.SoundsMCA.sirben_female : mca.core.minecraft.SoundsMCA.sirben_male;
+            this.world.playSound(null, this.posX, this.posY, this.posZ, sirbenSound, this.getSoundCategory(), this.getSoundVolume(), this.getSoundPitch());
         }
     }
 
@@ -888,6 +898,36 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         set(SPOUSE_UUID, Optional.of(Constants.ZERO_UUID));
         set(SPOUSE_NAME, "");
         set(MARRIAGE_STATE, EnumMarriageState.NOT_MARRIED.getId());
+    }
+
+    public boolean isPromised() {
+        return EnumMarriageState.byId(get(MARRIAGE_STATE)) == EnumMarriageState.PROMISED
+                && !get(SPOUSE_UUID).or(Constants.ZERO_UUID).equals(Constants.ZERO_UUID);
+    }
+
+    public boolean isPromisedTo(UUID uuid) {
+        return isPromised() && get(SPOUSE_UUID).or(Constants.ZERO_UUID).equals(uuid);
+    }
+
+    public void promise(EntityPlayer player) {
+        set(SPOUSE_UUID, Optional.of(player.getUniqueID()));
+        set(SPOUSE_NAME, player.getName());
+        set(MARRIAGE_STATE, EnumMarriageState.PROMISED.getId());
+    }
+
+    public boolean isRomanticPartner(EntityPlayer player) {
+        return isMarriedTo(player.getUniqueID()) || isEngagedTo(player.getUniqueID()) || isPromisedTo(player.getUniqueID());
+    }
+
+    public void setGender(EnumGender gender) {
+        set(GENDER, gender.getId());
+        set(TEXTURE, mca.api.API.getRandomSkin(this));
+    }
+
+    public boolean isRelativeOf(EntityPlayer player) {
+        if (playerIsParent(player)) return true;
+        ParentData parents = ParentData.fromNBT(get(PARENTS));
+        return parents.getParent1UUID().equals(player.getUniqueID()) || parents.getParent2UUID().equals(player.getUniqueID());
     }
 
     private void handleInteraction(EntityPlayerMP player, PlayerHistory history, APIButton button) {

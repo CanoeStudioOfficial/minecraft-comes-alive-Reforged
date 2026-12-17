@@ -28,13 +28,13 @@ public class ItemMatchmakersRing extends ItemSpecialCaseGift {
             return false;
         }
 
-        if (villager.isEngaged()) {
+        if (villager.isEngaged() || villager.isPromised()) {
             villager.say(Optional.of(player), "interaction.matchmaker.fail.engaged");
             return false;
         }
 
         List<EntityVillagerMCA> villagers = villager.world.getEntities(EntityVillagerMCA.class,
-                v -> v != null && !v.isMarried() && !v.isEngaged() && !v.isChild()
+                v -> v != null && !v.isMarried() && !v.isEngaged() && !v.isPromised() && !v.isChild()
                         && v.getDistance(villager) < 3.0D && v != villager);
         java.util.Optional<EntityVillagerMCA> target = villagers.stream().min(Comparator.comparingDouble(villager::getDistance));
 

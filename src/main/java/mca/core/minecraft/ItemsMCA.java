@@ -1,6 +1,9 @@
 package mca.core.minecraft;
 
+import mca.books.Books;
 import mca.core.MCA;
+import mca.entity.CribWoodType;
+import mca.enums.EnumGender;
 import mca.items.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemModelMesher;
@@ -39,6 +42,48 @@ public final class ItemsMCA {
     public static final Item BOOK_BLUEPRINT = new ItemBlueprintBook();
     public static final ItemTombstone TOMBSTONE = new ItemTombstone();
 
+    public static final Item SIRBEN_BABY_BOY = new ItemSirbenBaby(true);
+    public static final Item SIRBEN_BABY_GIRL = new ItemSirbenBaby(false);
+    public static final Item FAMILY_TREE = new ItemFamilyTree();
+    public static final Item VILLAGER_TRACKER = new ItemVillagerTracker();
+    public static final Item BOUQUET = new ItemBouquet();
+    public static final Item POTION_OF_FEMININITY = new ItemPotionOfMetamorphosis(EnumGender.FEMALE);
+    public static final Item POTION_OF_MASCULINITY = new ItemPotionOfMetamorphosis(EnumGender.MALE);
+    public static final Item NEEDLE_AND_THREAD = new ItemNeedleAndThread();
+    public static final Item COMB = new ItemComb();
+    public static final Item BOOK_DEATH = new ItemExtendedBook(Books.DEATH);
+    public static final Item BOOK_ROMANCE = new ItemExtendedBook(Books.ROMANCE);
+    public static final Item BOOK_FAMILY = new ItemExtendedBook(Books.FAMILY);
+    public static final Item BOOK_ROSE_GOLD = new ItemExtendedBook(Books.ROSE_GOLD);
+    public static final Item BOOK_INFECTION = new ItemExtendedBook(Books.INFECTION);
+    public static final Item BOOK_SUPPORTERS = new ItemExtendedBook(Books.SUPPORTERS);
+    public static final Item BOOK_CULT_0 = new ItemExtendedBook(Books.CULT_0);
+    public static final Item BOOK_CULT_1 = new ItemExtendedBook(Books.CULT_1);
+    public static final Item BOOK_CULT_2 = new ItemExtendedBook(Books.CULT_2);
+    public static final Item BOOK_CULT_ANCIENT = new ItemExtendedBook(Books.CULT_ANCIENT);
+    public static final Item CIVIL_REGISTRY = new ItemCivilRegistry();
+    public static final Item LETTER = new ItemLetter();
+    public static final Item DIVORCE_PAPERS = new ItemDivorcePapers();
+
+    private static final int COLOR_COUNT = 16;
+    private static final CribWoodType[] WOODS = CribWoodType.values();
+    public static final Item[][] CRIB_ITEMS = new Item[WOODS.length][COLOR_COUNT];
+
+    static {
+        for (int w = 0; w < WOODS.length; w++) {
+            for (int c = 0; c < COLOR_COUNT; c++) {
+                CRIB_ITEMS[w][c] = new ItemCrib(WOODS[w], c);
+            }
+        }
+    }
+
+    public static Item getCribItem(CribWoodType wood, int color) {
+        if (wood == null) {
+            return null;
+        }
+        return CRIB_ITEMS[wood.ordinal()][Math.floorMod(color, COLOR_COUNT)];
+    }
+
     private static final List<Item> ITEMS = new ArrayList<>();
 
     public static void register(RegistryEvent.Register<Item> event) {
@@ -53,6 +98,16 @@ public final class ItemsMCA {
                 }
             } catch (Exception e) {
                 MCA.getLog().error("Error while registering items: ", e);
+            }
+        }
+
+        for (int w = 0; w < WOODS.length; w++) {
+            for (int c = 0; c < COLOR_COUNT; c++) {
+                Item item = CRIB_ITEMS[w][c];
+                String name = CribColor.name(c) + "_" + WOODS[w].getId() + "_crib";
+                setItemName(item, name);
+                event.getRegistry().register(item);
+                ITEMS.add(item);
             }
         }
     }

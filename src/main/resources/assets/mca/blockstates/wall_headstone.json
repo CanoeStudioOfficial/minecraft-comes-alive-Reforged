@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "mca:wall_headstone"},
+    "facing=east": {"model": "mca:wall_headstone", "y": 90},
+    "facing=south": {"model": "mca:wall_headstone", "y": 180},
+    "facing=west": {"model": "mca:wall_headstone", "y": 270}
+  }
+}

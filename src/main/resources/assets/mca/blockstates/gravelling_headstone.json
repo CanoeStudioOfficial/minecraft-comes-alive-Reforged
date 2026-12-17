@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "mca:gravelling_headstone"},
+    "facing=east": {"model": "mca:gravelling_headstone", "y": 90},
+    "facing=south": {"model": "mca:gravelling_headstone", "y": 180},
+    "facing=west": {"model": "mca:gravelling_headstone", "y": 270}
+  }
+}

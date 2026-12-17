@@ -12,6 +12,10 @@ public class Constants {
     public static final int GUI_ID_WHISTLE = 7;
     public static final int GUI_ID_SETUP = 8;
     public static final int GUI_ID_BLUEPRINT = 9;
+    public static final int GUI_ID_FAMILY_TREE = 10;
+    public static final int GUI_ID_VILLAGER_TRACKER = 11;
+    public static final int GUI_ID_NEEDLE_AND_THREAD = 12;
+    public static final int GUI_ID_COMB = 13;
     public static final UUID ZERO_UUID = new UUID(0, 0);
     private static final String SECTION_SIGN = "\u00a7";
 

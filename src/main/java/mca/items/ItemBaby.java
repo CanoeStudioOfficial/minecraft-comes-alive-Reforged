@@ -84,6 +84,7 @@ public class ItemBaby extends Item {
 
                 PlayerSaveData playerData = PlayerSaveData.get(player);
                 child.set(EntityVillagerMCA.PARENTS, ParentData.create(player.getUniqueID(), playerData.getSpouseUUID(), player.getName(), playerData.getSpouseName()).toNBT());
+                configureChild(child);
                 player.inventory.setInventorySlotContents(player.inventory.currentItem, ItemStack.EMPTY);
                 playerData.setBabyPresent(false);
 
@@ -149,5 +150,8 @@ public class ItemBaby extends Item {
 
     public EnumGender getGender() {
         return isMale ? EnumGender.MALE : EnumGender.FEMALE;
+    }
+
+    protected void configureChild(EntityVillagerMCA child) {
     }
 }

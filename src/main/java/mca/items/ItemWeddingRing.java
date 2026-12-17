@@ -22,15 +22,17 @@ public class ItemWeddingRing extends ItemSpecialCaseGift {
         PlayerHistory history = villager.getPlayerHistoryFor(player.getUniqueID());
         String response;
 
+        boolean promisedToMe = villager.isPromisedTo(player.getUniqueID());
         if (villager.isMarriedTo(player.getUniqueID()))
             response = "interaction.marry.fail.marriedtogiver";
         else if (villager.isMarried())
             response = "interaction.marry.fail.marriedtoother";
-        else if (villager.isEngaged() && !villager.isEngagedTo(player.getUniqueID()))
+        else if ((villager.isEngaged() && !villager.isEngagedTo(player.getUniqueID()))
+                || (villager.isPromised() && !promisedToMe))
             response = "interaction.engage.fail.engagedtoother";
-        else if (playerData.isMarriedOrEngaged() && !playerData.isEngagedTo(villager.getUniqueID()))
+        else if (!promisedToMe && playerData.isMarriedOrEngaged() && !playerData.isEngagedTo(villager.getUniqueID()))
             response = "interaction.marry.fail.playermarried";
-        else if (!playerData.isEngagedTo(villager.getUniqueID())
+        else if (!promisedToMe && !playerData.isEngagedTo(villager.getUniqueID())
                 && history.getHearts() < MCA.getConfig().marriageHeartsRequirement)
             response = "interaction.marry.fail.lowhearts";
         else {
@@ -55,15 +57,16 @@ public class ItemWeddingRing extends ItemSpecialCaseGift {
         PlayerHistory history = villager.getPlayerHistoryFor(player.getUniqueID());
         String response;
 
+        boolean promisedToMe = villager.isPromisedTo(player.getUniqueID());
         if (villager.isMarriedTo(player.getUniqueID()) || villager.isEngagedTo(player.getUniqueID()))
             response = "interaction.marry.fail.marriedtogiver";
         else if (villager.isMarried())
             response = "interaction.marry.fail.marriedtoother";
-        else if (villager.isEngaged())
+        else if (villager.isEngaged() || (villager.isPromised() && !promisedToMe))
             response = "interaction.engage.fail.engagedtoother";
-        else if (playerData.isMarriedOrEngaged())
+        else if (!promisedToMe && playerData.isMarriedOrEngaged())
             response = "interaction.marry.fail.playermarried";
-        else if (history.getHearts() < Math.max(1, MCA.getConfig().marriageHeartsRequirement / 2))
+        else if (!promisedToMe && history.getHearts() < Math.max(1, MCA.getConfig().marriageHeartsRequirement / 2))
             response = "interaction.marry.fail.lowhearts";
         else {
             response = "interaction.engage.success";

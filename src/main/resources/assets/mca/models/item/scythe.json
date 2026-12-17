@@ -26,7 +26,7 @@
       "scale": [1.36, 1.36, 0.68]
     },
     "firstperson_lefthand": {
-      "rotation": [0, -90, 0],
+      "rotation": [0, -90, -0],
       "translation": [1.13, 3.2, 1.13],
       "scale": [1.36, 1.36, 0.68]
     }

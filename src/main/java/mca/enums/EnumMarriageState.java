@@ -6,7 +6,8 @@ import java.util.Optional;
 public enum EnumMarriageState {
     NOT_MARRIED(0),
     ENGAGED(1),
-    MARRIED(2);
+    MARRIED(2),
+    PROMISED(3);
 
     private int id;
 

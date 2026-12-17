@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "minecraft:acacia_fence"},
+    "C": {"item": "minecraft:red_carpet"},
+    "P": {"item": "minecraft:acacia_planks"}
+  },
+  "result": {"item": "mca:red_acacia_crib", "count": 1}
+}

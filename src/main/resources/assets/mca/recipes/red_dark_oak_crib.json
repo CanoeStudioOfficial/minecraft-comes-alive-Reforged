@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "minecraft:dark_oak_fence"},
+    "C": {"item": "minecraft:red_carpet"},
+    "P": {"item": "minecraft:dark_oak_planks"}
+  },
+  "result": {"item": "mca:red_dark_oak_crib", "count": 1}
+}

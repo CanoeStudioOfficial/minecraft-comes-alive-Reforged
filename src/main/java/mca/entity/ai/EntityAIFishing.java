@@ -22,6 +22,7 @@ public class EntityAIFishing extends AbstractEntityAIChore {
     private int nextCatchTicks;
     private int retryCooldown;
     private boolean taskActive;
+    private mca.entity.EntityFishingBobberMCA bobber;
 
     public EntityAIFishing(EntityVillagerMCA entityIn) {
         super(entityIn);
@@ -72,6 +73,10 @@ public class EntityAIFishing extends AbstractEntityAIChore {
                 villager.swingArm(EnumHand.MAIN_HAND);
                 hasCastRod = true;
                 nextCatchTicks = villager.world.rand.nextInt(200) + 200;
+                if (!villager.world.isRemote) {
+                    discardBobber();
+                    bobber = mca.entity.EntityFishingBobberMCA.cast(villager.world, villager, targetWater);
+                }
             }
 
             ticks++;
@@ -88,8 +93,19 @@ public class EntityAIFishing extends AbstractEntityAIChore {
                 }
                 ticks = 0;
                 nextCatchTicks = villager.world.rand.nextInt(200) + 200;
+                if (!villager.world.isRemote && targetWater != null) {
+                    discardBobber();
+                    bobber = mca.entity.EntityFishingBobberMCA.cast(villager.world, villager, targetWater);
+                }
             }
         }
+    }
+
+    private void discardBobber() {
+        if (bobber != null && !bobber.isDead) {
+            bobber.setDead();
+        }
+        bobber = null;
     }
 
     @Override
@@ -113,5 +129,6 @@ public class EntityAIFishing extends AbstractEntityAIChore {
         hasCastRod = false;
         ticks = 0;
         nextCatchTicks = 0;
+        discardBobber();
     }
 }

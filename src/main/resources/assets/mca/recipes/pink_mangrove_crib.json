@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "retrofuturethewildupdate:mangrove_fence"},
+    "C": {"item": "minecraft:pink_carpet"},
+    "P": {"item": "retrofuturethewildupdate:mangrove_planks"}
+  },
+  "result": {"item": "mca:pink_mangrove_crib", "count": 1}
+}

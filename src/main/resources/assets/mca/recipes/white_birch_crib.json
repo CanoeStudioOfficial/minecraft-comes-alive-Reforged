@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "minecraft:birch_fence"},
+    "C": {"item": "minecraft:white_carpet"},
+    "P": {"item": "minecraft:birch_planks"}
+  },
+  "result": {"item": "mca:white_birch_crib", "count": 1}
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "minecraft:oak_fence"},
+    "C": {"item": "minecraft:lime_carpet"},
+    "P": {"item": "minecraft:oak_planks"}
+  },
+  "result": {"item": "mca:lime_oak_crib", "count": 1}
+}

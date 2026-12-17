@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "II",
+    "##"
+  ],
+  "key": {
+    "#": {"item": "retrofuturelushcave:deepslate"},
+    "I": {"item": "minecraft:bone"}
+  },
+  "result": {"item": "mca:deepslate_upright_headstone", "count": 1}
+}

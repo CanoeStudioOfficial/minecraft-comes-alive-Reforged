@@ -22,6 +22,8 @@ public class ClientProxy extends ServerProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityBanditMCA.class, RenderVillagerFactory.INSTANCE);
         RenderingRegistry.registerEntityRenderingHandler(EntityGrimReaper.class, RenderReaperFactory.INSTANCE);
         RenderingRegistry.registerEntityRenderingHandler(EntityZombieVillagerMCA.class, RenderZombieVillagerFactory.INSTANCE);
+        RenderingRegistry.registerEntityRenderingHandler(mca.entity.EntityCribMCA.class, mca.client.render.RenderCribMCA::new);
+        RenderingRegistry.registerEntityRenderingHandler(mca.entity.EntityFishingBobberMCA.class, mca.client.render.RenderFishingBobberMCA::new);
         ClientRegistry.bindTileEntitySpecialRenderer(TileTombstone.class, new RenderTombstone());
     }
 
@@ -34,5 +36,10 @@ public class ClientProxy extends ServerProxy {
     @Override
     public String getLanguageCode() {
         return Minecraft.getMinecraft().getLanguageManager().getCurrentLanguage().getLanguageCode();
+    }
+
+    @Override
+    public void openBookGui(mca.books.Book book, net.minecraft.item.ItemStack stack) {
+        Minecraft.getMinecraft().displayGuiScreen(new mca.client.gui.GuiMCAWrittenBook(book, stack));
     }
 }

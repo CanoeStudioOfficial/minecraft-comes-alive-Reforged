@@ -48,6 +48,16 @@ public class GuiHandler implements IGuiHandler {
                 return new GuiSetup();
             case Constants.GUI_ID_BLUEPRINT:
                 return new GuiBlueprint();
+            case Constants.GUI_ID_FAMILY_TREE:
+                return new GuiFamilyTree(player);
+            case Constants.GUI_ID_VILLAGER_TRACKER:
+                return new GuiVillagerTracker(player);
+            case Constants.GUI_ID_NEEDLE_AND_THREAD:
+            case Constants.GUI_ID_COMB: {
+                Entity target = world.getEntityByID(entityId);
+                EntityVillagerMCA targetVillager = target instanceof EntityVillagerMCA ? (EntityVillagerMCA) target : null;
+                return new GuiAppearanceEditor(targetVillager, player, guiId == Constants.GUI_ID_COMB);
+            }
             default:
                 MCA.getLog().fatal("Failed to handle provided GUI ID on client: " + guiId);
                 return null;

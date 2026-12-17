@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "F F",
+    "FCF",
+    "PPP"
+  ],
+  "key": {
+    "F": {"item": "retrofuturenetherupdate:crimson_fence"},
+    "C": {"item": "minecraft:yellow_carpet"},
+    "P": {"item": "retrofuturenetherupdate:crimson_planks"}
+  },
+  "result": {"item": "mca:yellow_crimson_crib", "count": 1}
+}

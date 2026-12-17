@@ -10,6 +10,8 @@ import mca.core.minecraft.ItemsMCA;
 import mca.core.minecraft.ProfessionsMCA;
 import mca.compat.RaidsBackportCompat;
 import mca.entity.EntityBanditMCA;
+import mca.entity.EntityCribMCA;
+import mca.entity.EntityFishingBobberMCA;
 import mca.entity.EntityGrimReaper;
 import mca.entity.EntityVillagerMCA;
 import mca.entity.EntityZombieVillagerMCA;
@@ -33,7 +35,7 @@ import net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import org.apache.logging.log4j.Logger;
 
-@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, guiFactory = "mca.client.MCAGuiFactory", dependencies = "after:raids")
+@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, guiFactory = "mca.client.MCAGuiFactory", dependencies = "after:raids;required-after:retrofuturecore;required-after:retrofuturetrailsandtales;required-after:retrofuturenetherupdate;required-after:retrofuturethewildupdate;required-after:retrofuturelushcave")
 public class MCA {
     public static final String MODID = Tags.MOD_ID;
 
@@ -96,6 +98,8 @@ public class MCA {
         EntityRegistry.registerModEntity(new ResourceLocation(MODID, "GrimReaperMCA"), EntityGrimReaper.class, EntityGrimReaper.class.getSimpleName(), 1121, this, 50, 2, true);
         EntityRegistry.registerModEntity(new ResourceLocation(MODID, "bandit_mca"), EntityBanditMCA.class, EntityBanditMCA.class.getSimpleName(), 1122, this, 50, 2, true);
         EntityRegistry.registerModEntity(new ResourceLocation(MODID, "ZombieVillagerMCA"), EntityZombieVillagerMCA.class, EntityZombieVillagerMCA.class.getSimpleName(), 1123, this, 50, 2, true);
+        EntityRegistry.registerModEntity(new ResourceLocation(MODID, "crib"), EntityCribMCA.class, "crib", 1124, this, 64, 1, false);
+        EntityRegistry.registerModEntity(new ResourceLocation(MODID, "fishing_bobber"), EntityFishingBobberMCA.class, "fishing_bobber", 1125, this, 64, 5, true);
 
         proxy.registerModelMeshers();
         ItemsMCA.assignCreativeTabs();

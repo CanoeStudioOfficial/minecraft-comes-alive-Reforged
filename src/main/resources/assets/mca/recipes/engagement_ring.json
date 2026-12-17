@@ -1,4 +1,3 @@
-
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
@@ -7,19 +6,8 @@
     "GGG"
   ],
   "key": {
-    "G": [
-      {
-        "item": "minecraft:gold_ingot"
-      }
-    ],
-    "D": [
-      {
-        "item": "minecraft:diamond"
-      }
-    ]
+    "G": {"item": "minecraft:gold_ingot"},
+    "D": {"item": "minecraft:diamond"}
   },
-  "result": {
-    "item": "mca:engagement_ring",
-    "count": 1
-  }
+  "result": {"item": "mca:engagement_ring", "count": 1}
 }

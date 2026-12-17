@@ -18,6 +18,10 @@ public final class SoundsMCA {
     public static final SoundEvent reaper_block = new SoundEvent(loc_reaper_block);
     private static final ResourceLocation loc_reaper_summon = new ResourceLocation("mca:reaper.summon");
     public static final SoundEvent reaper_summon = new SoundEvent(loc_reaper_summon);
+    private static final ResourceLocation loc_sirben_male = new ResourceLocation("mca:villager.male.sirben");
+    public static final SoundEvent sirben_male = new SoundEvent(loc_sirben_male);
+    private static final ResourceLocation loc_sirben_female = new ResourceLocation("mca:villager.female.sirben");
+    public static final SoundEvent sirben_female = new SoundEvent(loc_sirben_female);
 
     public static void register(RegistryEvent.Register<SoundEvent> event) {
         IForgeRegistry<SoundEvent> registry = event.getRegistry();
@@ -27,7 +31,11 @@ public final class SoundsMCA {
         reaper_death.setRegistryName(loc_reaper_death);
         reaper_block.setRegistryName(loc_reaper_block);
         reaper_summon.setRegistryName(loc_reaper_summon);
+        sirben_male.setRegistryName(loc_sirben_male);
+        sirben_female.setRegistryName(loc_sirben_female);
 
+        registry.register(sirben_male);
+        registry.register(sirben_female);
         registry.register(reaper_scythe_out);
         registry.register(reaper_scythe_swing);
         registry.register(reaper_idle);

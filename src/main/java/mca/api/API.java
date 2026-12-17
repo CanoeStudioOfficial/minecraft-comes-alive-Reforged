@@ -172,6 +172,10 @@ public class API {
         }
     }
 
+    public static List<String> getSkinsFor(EnumGender gender) {
+        return collectSkinPaths(gender, null);
+    }
+
     private static List<String> collectSkinPaths(EnumGender gender, @Nullable String professionName) {
         List<String> paths = new ArrayList<>();
         for (SkinsGroup group : skinGroups) {
