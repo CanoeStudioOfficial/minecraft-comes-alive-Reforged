@@ -5,8 +5,17 @@
     "III"
   ],
   "key": {
-    "I": {"item": "minecraft:iron_ingot"},
-    "B": {"item": "minecraft:gold_block"}
+    "I": {
+      "item": "minecraft:iron_ingot",
+      "data": 0
+    },
+    "B": {
+      "item": "minecraft:gold_block",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:whistle", "count": 1}
+  "result": {
+    "item": "mca:whistle",
+    "count": 1
+  }
 }

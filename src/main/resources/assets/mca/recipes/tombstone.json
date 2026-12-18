@@ -6,8 +6,14 @@
     "SSS"
   ],
   "key": {
-    "S": { "item": "minecraft:stone" },
-    "I": { "item": "minecraft:sign" }
+    "S": {
+      "item": "minecraft:stone",
+      "data": 0
+    },
+    "I": {
+      "item": "minecraft:sign",
+      "data": 0
+    }
   },
   "result": {
     "item": "mca:tombstone",

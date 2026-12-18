@@ -6,7 +6,12 @@
     "###"
   ],
   "key": {
-    "#": {"item": "mca:rose_gold_ingot"}
+    "#": {
+      "item": "mca:rose_gold_ingot"
+    }
   },
-  "result": {"item": "mca:rose_gold_block", "count": 1}
+  "result": {
+    "item": "mca:rose_gold_block",
+    "count": 1
+  }
 }

@@ -6,8 +6,17 @@
     "# "
   ],
   "key": {
-    "#": {"item": "minecraft:cobblestone"},
-    "I": {"item": "minecraft:bone"}
+    "#": {
+      "item": "minecraft:cobblestone",
+      "data": 0
+    },
+    "I": {
+      "item": "minecraft:bone",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:wall_headstone", "count": 1}
+  "result": {
+    "item": "mca:wall_headstone",
+    "count": 1
+  }
 }

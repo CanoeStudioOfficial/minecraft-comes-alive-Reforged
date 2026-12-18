@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "minecraft:birch_fence"},
-    "C": {"item": "minecraft:green_carpet"},
-    "P": {"item": "minecraft:birch_planks"}
+    "F": {
+      "item": "minecraft:birch_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 13
+    },
+    "P": {
+      "item": "minecraft:planks",
+      "data": 2
+    }
   },
-  "result": {"item": "mca:green_birch_crib", "count": 1}
+  "result": {
+    "item": "mca:green_birch_crib",
+    "count": 1
+  }
 }

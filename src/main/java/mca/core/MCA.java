@@ -21,6 +21,7 @@ import mca.mca.Tags;
 import mca.structure.McaStructureRegistry;
 import mca.tile.TileTombstone;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
@@ -114,7 +115,16 @@ public class MCA {
         API.init();
         RaidsBackportCompat.postInit();
         RetroFutureCompat.postInit();
+        registerSmeltingRecipes();
         mca.dialogue.Dialogues.getInstance();
+    }
+
+    private void registerSmeltingRecipes() {
+        GameRegistry.addSmelting(new ItemStack(ItemsMCA.BABY_BOY), new ItemStack(Items.COOKED_BEEF), 0.35F);
+        GameRegistry.addSmelting(new ItemStack(ItemsMCA.BABY_GIRL), new ItemStack(Items.COOKED_BEEF), 0.35F);
+        GameRegistry.addSmelting(new ItemStack(ItemsMCA.SIRBEN_BABY_BOY), new ItemStack(Items.COAL, 1, 1), 0.18F);
+        GameRegistry.addSmelting(new ItemStack(ItemsMCA.SIRBEN_BABY_GIRL), new ItemStack(Items.COAL, 1, 1), 0.18F);
+        GameRegistry.addSmelting(new ItemStack(ItemsMCA.ROSE_GOLD_DUST), new ItemStack(ItemsMCA.ROSE_GOLD_INGOT), 0.7F);
     }
 
     @EventHandler

@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "minecraft:oak_fence"},
-    "C": {"item": "minecraft:light_blue_carpet"},
-    "P": {"item": "minecraft:oak_planks"}
+    "F": {
+      "item": "minecraft:fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 3
+    },
+    "P": {
+      "item": "minecraft:planks",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:light_blue_oak_crib", "count": 1}
+  "result": {
+    "item": "mca:light_blue_oak_crib",
+    "count": 1
+  }
 }

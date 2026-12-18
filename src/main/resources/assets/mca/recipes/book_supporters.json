@@ -1,8 +1,17 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {"item": "minecraft:book"},
-    {"item": "minecraft:emerald"}
+    {
+      "item": "minecraft:book",
+      "data": 0
+    },
+    {
+      "item": "minecraft:emerald",
+      "data": 0
+    }
   ],
-  "result": {"item": "mca:book_supporters", "count": 1}
+  "result": {
+    "item": "mca:book_supporters",
+    "count": 1
+  }
 }

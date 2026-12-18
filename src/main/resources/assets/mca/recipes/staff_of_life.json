@@ -6,9 +6,20 @@
     "  o"
   ],
   "key": {
-    "*": {"item": "minecraft:nether_star"},
-    "I": {"item": "minecraft:end_rod"},
-    "o": {"item": "mca:scythe"}
+    "*": {
+      "item": "minecraft:nether_star",
+      "data": 0
+    },
+    "I": {
+      "item": "minecraft:end_rod",
+      "data": 0
+    },
+    "o": {
+      "item": "mca:scythe"
+    }
   },
-  "result": {"item": "mca:staff_of_life", "count": 1}
+  "result": {
+    "item": "mca:staff_of_life",
+    "count": 1
+  }
 }

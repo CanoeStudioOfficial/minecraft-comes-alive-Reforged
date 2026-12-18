@@ -6,8 +6,17 @@
     "PPP"
   ],
   "key": {
-    "P": {"item": "minecraft:paper"},
-    "B": {"item": "minecraft:dye", "data": 4}
+    "P": {
+      "item": "minecraft:paper",
+      "data": 0
+    },
+    "B": {
+      "item": "minecraft:dye",
+      "data": 11
+    }
   },
-  "result": {"item": "mca:blueprint", "count": 1}
+  "result": {
+    "item": "mca:blueprint",
+    "count": 1
+  }
 }

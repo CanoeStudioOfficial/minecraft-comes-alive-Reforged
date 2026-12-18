@@ -24,6 +24,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class BlocksMCA {
+    private static final ArrayList<Block> BLOCKS = new ArrayList<>();
+    private static final Map<String, BlockHeadstone> HEADSTONES = new LinkedHashMap<>();
+
     public static final Block ROSE_GOLD_BLOCK = new BlockOre();
     public static final BlockVillagerSpawner VILLAGER_SPAWNER = new BlockVillagerSpawner();
     public static final BlockTombstone TOMBSTONE = new BlockTombstone();
@@ -55,9 +58,6 @@ public final class BlocksMCA {
             new AxisAlignedBB(0.2D, 0.0D, 0.25D, 0.8D, 0.9D, 0.75D), true, 0.55F, 0.47F, 70, 70);
     public static final BlockHeadstone DEEPSLATE_SLANTED_HEADSTONE = headstone("deepslate_slanted_headstone",
             new AxisAlignedBB(0.15D, 0.0D, 0.15D, 0.85D, 0.65D, 0.85D), true, 0.4F, 0.46F, 90, 55);
-
-    private static final ArrayList<Block> BLOCKS = new ArrayList<>();
-    private static final Map<String, BlockHeadstone> HEADSTONES = new LinkedHashMap<>();
 
     private static BlockHeadstone headstone(String name, AxisAlignedBB shape, boolean requiresSolid, float textY, float textZ,
                                             int lineWidth, int maxTextHeight) {

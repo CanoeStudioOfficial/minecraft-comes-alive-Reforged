@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "minecraft:dark_oak_fence"},
-    "C": {"item": "minecraft:gray_carpet"},
-    "P": {"item": "minecraft:dark_oak_planks"}
+    "F": {
+      "item": "minecraft:dark_oak_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 7
+    },
+    "P": {
+      "item": "minecraft:planks",
+      "data": 5
+    }
   },
-  "result": {"item": "mca:gray_dark_oak_crib", "count": 1}
+  "result": {
+    "item": "mca:gray_dark_oak_crib",
+    "count": 1
+  }
 }

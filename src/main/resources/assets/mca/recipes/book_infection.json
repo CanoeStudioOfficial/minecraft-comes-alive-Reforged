@@ -1,8 +1,17 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {"item": "minecraft:book"},
-    {"item": "minecraft:rotten_flesh"}
+    {
+      "item": "minecraft:book",
+      "data": 0
+    },
+    {
+      "item": "minecraft:rotten_flesh",
+      "data": 0
+    }
   ],
-  "result": {"item": "mca:book_infection", "count": 1}
+  "result": {
+    "item": "mca:book_infection",
+    "count": 1
+  }
 }

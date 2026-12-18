@@ -6,9 +6,20 @@
     "RRR"
   ],
   "key": {
-    "C": {"item": "minecraft:compass"},
-    "E": {"item": "minecraft:ender_eye"},
-    "R": {"item": "mca:rose_gold_ingot"}
+    "C": {
+      "item": "minecraft:compass",
+      "data": 0
+    },
+    "E": {
+      "item": "minecraft:ender_eye",
+      "data": 0
+    },
+    "R": {
+      "item": "mca:rose_gold_ingot"
+    }
   },
-  "result": {"item": "mca:villager_tracker", "count": 1}
+  "result": {
+    "item": "mca:villager_tracker",
+    "count": 1
+  }
 }

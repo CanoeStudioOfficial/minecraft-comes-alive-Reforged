@@ -6,8 +6,16 @@
     "##"
   ],
   "key": {
-    "#": {"item": "retrofuturelushcave:deepslate"},
-    "I": {"item": "minecraft:bone"}
+    "#": {
+      "item": "retrofuturelushcave:deepslate"
+    },
+    "I": {
+      "item": "minecraft:bone",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:deepslate_upright_headstone", "count": 1}
+  "result": {
+    "item": "mca:deepslate_upright_headstone",
+    "count": 1
+  }
 }
