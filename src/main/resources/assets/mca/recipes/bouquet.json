@@ -1,21 +1,23 @@
 {
-    "type":  "minecraft:crafting_shaped",
-    "pattern":  [
-                    "FFF",
-                    "F F"
-                ],
-    "key":  {
-                "F":  [
-                          {
-                              "item":  "minecraft:red_flower"
-                          },
-                          {
-                              "item":  "minecraft:yellow_flower"
-                          }
-                      ]
-            },
-    "result":  {
-                   "item":  "mca:bouquet",
-                   "count":  1
-               }
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FFF",
+    "F F"
+  ],
+  "key": {
+    "F": [
+      {
+        "item": "minecraft:red_flower",
+        "data": 32767
+      },
+      {
+        "item": "minecraft:yellow_flower",
+        "data": 0
+      }
+    ]
+  },
+  "result": {
+    "item": "mca:bouquet",
+    "count": 1
+  }
 }

@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "retrofuturetrailsandtales:cherry_fence"},
-    "C": {"item": "minecraft:magenta_carpet"},
-    "P": {"item": "retrofuturetrailsandtales:cherry_planks"}
+    "F": {
+      "item": "retrofuturetrailsandtales:cherry_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 2
+    },
+    "P": {
+      "item": "retrofuturetrailsandtales:cherry_planks",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:magenta_cherry_crib", "count": 1}
+  "result": {
+    "item": "mca:magenta_cherry_crib",
+    "count": 1
+  }
 }

@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "minecraft:jungle_fence"},
-    "C": {"item": "minecraft:yellow_carpet"},
-    "P": {"item": "minecraft:jungle_planks"}
+    "F": {
+      "item": "minecraft:jungle_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 4
+    },
+    "P": {
+      "item": "minecraft:planks",
+      "data": 3
+    }
   },
-  "result": {"item": "mca:yellow_jungle_crib", "count": 1}
+  "result": {
+    "item": "mca:yellow_jungle_crib",
+    "count": 1
+  }
 }

@@ -1,8 +1,17 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {"item": "minecraft:book"},
-    {"item": "minecraft:poppy"}
+    {
+      "item": "minecraft:book",
+      "data": 0
+    },
+    {
+      "item": "minecraft:red_flower",
+      "data": 0
+    }
   ],
-  "result": {"item": "mca:book_romance", "count": 1}
+  "result": {
+    "item": "mca:book_romance",
+    "count": 1
+  }
 }

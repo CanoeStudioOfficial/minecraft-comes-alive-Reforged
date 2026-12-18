@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "minecraft:acacia_fence"},
-    "C": {"item": "minecraft:white_carpet"},
-    "P": {"item": "minecraft:acacia_planks"}
+    "F": {
+      "item": "minecraft:acacia_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 0
+    },
+    "P": {
+      "item": "minecraft:planks",
+      "data": 4
+    }
   },
-  "result": {"item": "mca:white_acacia_crib", "count": 1}
+  "result": {
+    "item": "mca:white_acacia_crib",
+    "count": 1
+  }
 }

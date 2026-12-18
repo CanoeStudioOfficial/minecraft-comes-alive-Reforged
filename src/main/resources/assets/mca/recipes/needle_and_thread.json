@@ -6,8 +6,17 @@
     "S I"
   ],
   "key": {
-    "I": {"item": "minecraft:iron_ingot"},
-    "S": {"item": "minecraft:string"}
+    "I": {
+      "item": "minecraft:iron_ingot",
+      "data": 0
+    },
+    "S": {
+      "item": "minecraft:string",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:needle_and_thread", "count": 1}
+  "result": {
+    "item": "mca:needle_and_thread",
+    "count": 1
+  }
 }

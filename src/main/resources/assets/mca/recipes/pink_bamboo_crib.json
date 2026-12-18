@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "retrofuturetrailsandtales:bamboo_fence"},
-    "C": {"item": "minecraft:pink_carpet"},
-    "P": {"item": "retrofuturetrailsandtales:bamboo_planks"}
+    "F": {
+      "item": "retrofuturetrailsandtales:bamboo_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 6
+    },
+    "P": {
+      "item": "retrofuturetrailsandtales:bamboo_planks",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:pink_bamboo_crib", "count": 1}
+  "result": {
+    "item": "mca:pink_bamboo_crib",
+    "count": 1
+  }
 }

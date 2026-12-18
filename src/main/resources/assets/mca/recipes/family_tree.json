@@ -1,8 +1,17 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {"item": "minecraft:book"},
-    {"item": "minecraft:oak_sapling"}
+    {
+      "item": "minecraft:book",
+      "data": 0
+    },
+    {
+      "item": "minecraft:sapling",
+      "data": 0
+    }
   ],
-  "result": {"item": "mca:family_tree", "count": 1}
+  "result": {
+    "item": "mca:family_tree",
+    "count": 1
+  }
 }

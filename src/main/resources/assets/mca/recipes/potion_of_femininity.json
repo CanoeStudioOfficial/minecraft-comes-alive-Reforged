@@ -1,22 +1,24 @@
 {
-    "type":  "minecraft:crafting_shaped",
-    "pattern":  [
-                    "EBS"
-                ],
-    "key":  {
-                "E":  {
-                          "item":  "minecraft:egg"
-                      },
-                "B":  {
-                          "item":  "minecraft:glass_bottle"
-                      },
-                "S":  {
-                          "item":  "minecraft:dye",
-                          "data":  9
-                      }
-            },
-    "result":  {
-                   "item":  "mca:potion_of_femininity",
-                   "count":  1
-               }
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EBS"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:egg",
+      "data": 0
+    },
+    "B": {
+      "item": "minecraft:glass_bottle",
+      "data": 0
+    },
+    "S": {
+      "item": "minecraft:dye",
+      "data": 6
+    }
+  },
+  "result": {
+    "item": "mca:potion_of_femininity",
+    "count": 1
+  }
 }

@@ -6,7 +6,13 @@
     "III"
   ],
   "key": {
-    "I": {"item": "minecraft:iron_ingot"}
+    "I": {
+      "item": "minecraft:iron_ingot",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:matchmakers_ring", "count": 1}
+  "result": {
+    "item": "mca:matchmakers_ring",
+    "count": 1
+  }
 }

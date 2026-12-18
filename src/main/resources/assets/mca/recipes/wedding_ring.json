@@ -6,7 +6,13 @@
     "GGG"
   ],
   "key": {
-    "G": {"item": "minecraft:gold_ingot"}
+    "G": {
+      "item": "minecraft:gold_ingot",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:wedding_ring", "count": 1}
+  "result": {
+    "item": "mca:wedding_ring",
+    "count": 1
+  }
 }

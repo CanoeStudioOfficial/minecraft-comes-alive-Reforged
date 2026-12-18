@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "retrofuturethewildupdate:mangrove_fence"},
-    "C": {"item": "minecraft:gray_carpet"},
-    "P": {"item": "retrofuturethewildupdate:mangrove_planks"}
+    "F": {
+      "item": "retrofuturethewildupdate:mangrove_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 7
+    },
+    "P": {
+      "item": "retrofuturethewildupdate:mangrove_planks",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:gray_mangrove_crib", "count": 1}
+  "result": {
+    "item": "mca:gray_mangrove_crib",
+    "count": 1
+  }
 }

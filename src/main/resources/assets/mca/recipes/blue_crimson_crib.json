@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "retrofuturenetherupdate:crimson_fence"},
-    "C": {"item": "minecraft:blue_carpet"},
-    "P": {"item": "retrofuturenetherupdate:crimson_planks"}
+    "F": {
+      "item": "retrofuturenetherupdate:crimson_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 11
+    },
+    "P": {
+      "item": "retrofuturenetherupdate:crimson_planks",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:blue_crimson_crib", "count": 1}
+  "result": {
+    "item": "mca:blue_crimson_crib",
+    "count": 1
+  }
 }

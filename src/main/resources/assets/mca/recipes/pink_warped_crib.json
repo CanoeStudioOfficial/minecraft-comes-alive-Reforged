@@ -6,9 +6,21 @@
     "PPP"
   ],
   "key": {
-    "F": {"item": "retrofuturenetherupdate:warped_fence"},
-    "C": {"item": "minecraft:pink_carpet"},
-    "P": {"item": "retrofuturenetherupdate:warped_planks"}
+    "F": {
+      "item": "retrofuturenetherupdate:warped_fence",
+      "data": 0
+    },
+    "C": {
+      "item": "minecraft:carpet",
+      "data": 6
+    },
+    "P": {
+      "item": "retrofuturenetherupdate:warped_planks",
+      "data": 0
+    }
   },
-  "result": {"item": "mca:pink_warped_crib", "count": 1}
+  "result": {
+    "item": "mca:pink_warped_crib",
+    "count": 1
+  }
 }

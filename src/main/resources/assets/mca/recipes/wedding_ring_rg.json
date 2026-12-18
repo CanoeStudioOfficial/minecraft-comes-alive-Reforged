@@ -6,7 +6,12 @@
     "GGG"
   ],
   "key": {
-    "G": {"item": "mca:rose_gold_ingot"}
+    "G": {
+      "item": "mca:rose_gold_ingot"
+    }
   },
-  "result": {"item": "mca:wedding_ring_rg", "count": 1}
+  "result": {
+    "item": "mca:wedding_ring_rg",
+    "count": 1
+  }
 }
