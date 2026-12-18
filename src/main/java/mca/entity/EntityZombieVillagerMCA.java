@@ -3,10 +3,16 @@ package mca.entity;
 import com.google.common.base.Optional;
 import mca.api.API;
 import mca.core.MCA;
+import mca.core.minecraft.ItemsMCA;
 import mca.enums.EnumAgeState;
 import mca.enums.EnumGender;
 import mca.util.ResourceLocationCache;
 import net.minecraft.entity.IEntityLivingData;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.text.Style;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.monster.EntityZombieVillager;
 import net.minecraft.init.MobEffects;
@@ -282,7 +288,27 @@ public class EntityZombieVillagerMCA extends EntityZombieVillager {
     @Override
     @Nonnull
     public ITextComponent getDisplayName() {
-        return new TextComponentString(MCA.getConfig().villagerChatPrefix + get(VILLAGER_NAME));
+        TextComponentString text = new TextComponentString(MCA.getConfig().villagerChatPrefix + get(VILLAGER_NAME));
+        text.setStyle(new Style().setColor(TextFormatting.RED));
+        return text;
+    }
+
+    @Override
+    public boolean processInteract(EntityPlayer player, @Nonnull EnumHand hand) {
+        if (hand == EnumHand.MAIN_HAND && player != null && !player.world.isRemote) {
+            ItemStack stack = player.getHeldItem(hand);
+            boolean zombieEgg = stack.getItem() == ItemsMCA.EGG_MALE_ZOMBIE || stack.getItem() == ItemsMCA.EGG_FEMALE_ZOMBIE;
+            if (stack.getItem() != Items.GOLDEN_APPLE && !zombieEgg) {
+                int dots = rand.nextInt(8) + 2;
+                StringBuilder builder = new StringBuilder();
+                for (int i = 0; i < dots; i++) {
+                    builder.append(". ");
+                }
+                player.sendMessage(new TextComponentString(String.format("%1$s: %2$s",
+                        getDisplayName().getFormattedText(), builder.toString().trim())));
+            }
+        }
+        return super.processInteract(player, hand);
     }
 
     @Override

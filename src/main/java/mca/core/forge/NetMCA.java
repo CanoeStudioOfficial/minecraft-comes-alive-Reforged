@@ -1,10 +1,12 @@
 package mca.core.forge;
 
 import io.netty.buffer.ByteBuf;
+import mca.client.gui.GuiInteract;
 import mca.client.gui.GuiStaffOfLife;
 import mca.client.gui.GuiWhistle;
 import mca.client.network.ClientMessageQueue;
 import mca.core.MCA;
+import mca.dialogue.Dialogues;
 import mca.core.minecraft.ProfessionsMCA;
 import mca.entity.EntityVillagerMCA;
 import mca.entity.data.PlayerSaveData;
@@ -17,6 +19,9 @@ import mca.items.ItemCrystalBall;
 import mca.server.ServerMessageHandler;
 import mca.structure.McaDestinyManager;
 import mca.structure.McaBlueprintManager;
+import mca.tile.TileTombstone;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.Entity;
@@ -62,6 +67,8 @@ public class NetMCA {
         INSTANCE.registerMessage(SpawnParticlesHandler.class, SpawnParticles.class, 11, Side.CLIENT);
         INSTANCE.registerMessage(GetFamilyHandler.class, GetFamily.class, 12, Side.SERVER);
         INSTANCE.registerMessage(GetFamilyResponseHandler.class, GetFamilyResponse.class, 13, Side.CLIENT);
+        INSTANCE.registerMessage(GetFamilyTreeHandler.class, GetFamilyTree.class, 23, Side.SERVER);
+        INSTANCE.registerMessage(FamilyTreeResponseHandler.class, FamilyTreeResponse.class, 24, Side.CLIENT);
         INSTANCE.registerMessage(CallToPlayerHandler.class, CallToPlayer.class, 14, Side.SERVER);
         INSTANCE.registerMessage(SetTextureHandler.class, SetTexture.class, 15, Side.SERVER);
         INSTANCE.registerMessage(SetProfessionHandler.class, SetProfession.class, 16, Side.SERVER);
@@ -70,6 +77,20 @@ public class NetMCA {
         INSTANCE.registerMessage(BlueprintScanHandler.class, BlueprintScan.class, 19, Side.SERVER);
         INSTANCE.registerMessage(SetTrackerTargetHandler.class, SetTrackerTarget.class, 20, Side.SERVER);
         INSTANCE.registerMessage(DamageHeldItemHandler.class, DamageHeldItem.class, 21, Side.SERVER);
+        INSTANCE.registerMessage(EditTombstoneHandler.class, EditTombstone.class, 22, Side.SERVER);
+        INSTANCE.registerMessage(CivilRegistryPageHandler.class, CivilRegistryPage.class, 25, Side.SERVER);
+        INSTANCE.registerMessage(CivilRegistryResponseHandler.class, CivilRegistryResponse.class, 26, Side.CLIENT);
+        INSTANCE.registerMessage(FamilyTreeSearchHandler.class, FamilyTreeSearch.class, 27, Side.SERVER);
+        INSTANCE.registerMessage(FamilyTreeSearchResponseHandler.class, FamilyTreeSearchResponse.class, 28, Side.CLIENT);
+        // 高版本风格数据驱动对话
+        INSTANCE.registerMessage(InteractionDialogueInitHandler.class, InteractionDialogueInit.class, 29, Side.SERVER);
+        INSTANCE.registerMessage(InteractionDialogueResponseHandler.class, InteractionDialogueResponse.class, 30, Side.CLIENT);
+        INSTANCE.registerMessage(InteractionDialogueQuestionResponseHandler.class, InteractionDialogueQuestionResponse.class, 31, Side.CLIENT);
+        INSTANCE.registerMessage(InteractionDialogueMessageHandler.class, InteractionDialogueMessage.class, 32, Side.SERVER);
+        INSTANCE.registerMessage(SetAppearanceHandler.class, SetAppearance.class, 33, Side.SERVER);
+        INSTANCE.registerMessage(BlueprintSelectHandler.class, BlueprintSelect.class, 34, Side.SERVER);
+        INSTANCE.registerMessage(SetPlayerAppearanceHandler.class, SetPlayerAppearance.class, 35, Side.SERVER);
+        INSTANCE.registerMessage(SyncPlayerAppearanceHandler.class, SyncPlayerAppearance.class, 36, Side.CLIENT);
     }
 
     @SideOnly(Side.CLIENT)
@@ -480,6 +501,9 @@ public class NetMCA {
 
                 villagers.remove(message.target);
                 player.inventory.mainInventory.get(player.inventory.currentItem).damageItem(1, player);
+                if (player.getHeldItemMainhand().getItem() == mca.core.minecraft.ItemsMCA.STAFF_OF_LIFE) {
+                    mca.advancement.MCACriterionTriggers.triggerGenericEvent(player, "staffOfLife");
+                }
             }
 
             return null;
@@ -627,8 +651,284 @@ public class NetMCA {
             if (screen instanceof GuiWhistle) {
                 GuiWhistle whistleScreen = (GuiWhistle)screen;
                 whistleScreen.setVillagerDataList(message.familyData);
-            } else if (screen instanceof mca.client.gui.GuiFamilyTree) {
-                ((mca.client.gui.GuiFamilyTree) screen).setFamilyData(message.familyData);
+            }
+            return null;
+        }
+    }
+
+    public static class GetFamilyTree implements IMessage {
+        private UUID target;
+        private int ancestorDepth = 1;
+        private int descendantDepth = 1;
+        private long requestId;
+        private boolean oneGeneration;
+        private UUID after;
+
+        public GetFamilyTree() {
+        }
+
+        public GetFamilyTree(UUID target, int ancestorDepth, int descendantDepth, long requestId) {
+            this(target, ancestorDepth, descendantDepth, requestId, false, null);
+        }
+
+        public GetFamilyTree(UUID target, int ancestorDepth, int descendantDepth, long requestId,
+                             boolean oneGeneration, UUID after) {
+            this.target = target;
+            this.ancestorDepth = ancestorDepth;
+            this.descendantDepth = descendantDepth;
+            this.requestId = requestId;
+            this.oneGeneration = oneGeneration;
+            this.after = after;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(target != null);
+            if (target != null) {
+                ByteBufUtils.writeUTF8String(buf, target.toString());
+            }
+            buf.writeInt(ancestorDepth);
+            buf.writeInt(descendantDepth);
+            buf.writeLong(requestId);
+            buf.writeBoolean(oneGeneration);
+            buf.writeBoolean(after != null);
+            if (after != null) {
+                ByteBufUtils.writeUTF8String(buf, after.toString());
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            target = buf.readBoolean() ? UUID.fromString(ByteBufUtils.readUTF8String(buf)) : null;
+            ancestorDepth = buf.readInt();
+            descendantDepth = buf.readInt();
+            requestId = buf.readLong();
+            oneGeneration = buf.readBoolean();
+            after = buf.readBoolean() ? UUID.fromString(ByteBufUtils.readUTF8String(buf)) : null;
+        }
+    }
+
+    public static class GetFamilyTreeHandler implements IMessageHandler<GetFamilyTree, IMessage> {
+        @Override
+        public IMessage onMessage(GetFamilyTree message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                mca.entity.data.FamilyTree tree = mca.entity.data.FamilyTree.get(player.world);
+                tree.getOrCreate(player);
+                UUID target = message.target == null ? player.getUniqueID() : message.target;
+                if (tree.get(target) == null) {
+                    if (player.world.getPlayerEntityByUUID(target) != null) {
+                        tree.getOrCreate(player.world.getPlayerEntityByUUID(target));
+                    } else {
+                        Entity entity = player.getServerWorld().getEntityFromUuid(target);
+                        if (entity instanceof EntityVillagerMCA) {
+                            tree.registerLoadedVillager((EntityVillagerMCA) entity);
+                        }
+                    }
+                }
+                if (tree.get(target) == null) {
+                    INSTANCE.sendTo(new FamilyTreeResponse(message.requestId, target, false, null,
+                            null), player);
+                    return;
+                }
+                Map<UUID, net.minecraft.util.math.BlockPos> graves = collectGraves(player.world);
+                if (message.oneGeneration) {
+                    mca.entity.data.FamilyTreeView.Direction direction;
+                    if (message.ancestorDepth == 1 && message.descendantDepth == 0) {
+                        direction = mca.entity.data.FamilyTreeView.Direction.ANCESTORS;
+                    } else if (message.descendantDepth == 1 && message.ancestorDepth == 0) {
+                        direction = mca.entity.data.FamilyTreeView.Direction.DESCENDANTS;
+                    } else {
+                        INSTANCE.sendTo(new FamilyTreeResponse(message.requestId, target, false, null, null), player);
+                        return;
+                    }
+                    mca.entity.data.FamilyTreeViewBuilder.GenerationPage page =
+                            mca.entity.data.FamilyTreeViewBuilder.buildGenerationPage(tree, target, direction,
+                                    message.after, graves);
+                    if (page == null) {
+                        INSTANCE.sendTo(new FamilyTreeResponse(message.requestId, target, false, null, null), player);
+                    } else {
+                        INSTANCE.sendTo(new FamilyTreeResponse(message.requestId, target, true,
+                                page.view.toNbt(), page.nextCursor), player);
+                    }
+                    return;
+                }
+                mca.entity.data.FamilyTreeView view = mca.entity.data.FamilyTreeViewBuilder.build(tree, target,
+                        message.ancestorDepth, message.descendantDepth, graves);
+                INSTANCE.sendTo(new FamilyTreeResponse(message.requestId, target, !view.nodes.isEmpty(),
+                        view.toNbt(), view.nextCursor), player);
+            });
+            return null;
+        }
+
+        private static Map<UUID, net.minecraft.util.math.BlockPos> collectGraves(World world) {
+            Map<UUID, net.minecraft.util.math.BlockPos> graves = new HashMap<>();
+            for (TileEntity tile : world.loadedTileEntityList) {
+                if (tile instanceof TileTombstone) {
+                    TileTombstone tombstone = (TileTombstone) tile;
+                    UUID buried = tombstone.getBuriedEntityUUID();
+                    if (buried != null && !graves.containsKey(buried)) {
+                        graves.put(buried, tile.getPos());
+                    }
+                }
+            }
+            return graves;
+        }
+    }
+
+    public static class FamilyTreeResponse implements IMessage {
+        private long requestId;
+        private UUID target;
+        private boolean found;
+        private NBTTagCompound view;
+        private UUID nextCursor;
+
+        public FamilyTreeResponse() {
+        }
+
+        public FamilyTreeResponse(long requestId, UUID target, boolean found, NBTTagCompound view, UUID nextCursor) {
+            this.requestId = requestId;
+            this.target = target;
+            this.found = found;
+            this.view = view;
+            this.nextCursor = nextCursor;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeLong(requestId);
+            buf.writeBoolean(target != null);
+            if (target != null) {
+                ByteBufUtils.writeUTF8String(buf, target.toString());
+            }
+            buf.writeBoolean(found);
+            ByteBufUtils.writeTag(buf, view);
+            buf.writeBoolean(nextCursor != null);
+            if (nextCursor != null) {
+                ByteBufUtils.writeUTF8String(buf, nextCursor.toString());
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            requestId = buf.readLong();
+            target = buf.readBoolean() ? UUID.fromString(ByteBufUtils.readUTF8String(buf)) : null;
+            found = buf.readBoolean();
+            view = ByteBufUtils.readTag(buf);
+            nextCursor = buf.readBoolean() ? UUID.fromString(ByteBufUtils.readUTF8String(buf)) : null;
+        }
+    }
+
+    public static class FamilyTreeResponseHandler implements IMessageHandler<FamilyTreeResponse, IMessage> {
+        @Override
+        public IMessage onMessage(FamilyTreeResponse message, MessageContext ctx) {
+            GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+            if (screen instanceof mca.client.gui.GuiFamilyTree) {
+                ((mca.client.gui.GuiFamilyTree) screen).setFamilyTreeResponse(message.requestId, message.target,
+                        message.found, message.view, message.nextCursor);
+            }
+            return null;
+        }
+    }
+
+    public static class FamilyTreeSearch implements IMessage {
+        private String query = "";
+
+        public FamilyTreeSearch() {
+        }
+
+        public FamilyTreeSearch(String query) {
+            this.query = query == null ? "" : query;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, query);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            query = ByteBufUtils.readUTF8String(buf);
+        }
+    }
+
+    public static class FamilyTreeSearchHandler implements IMessageHandler<FamilyTreeSearch, IMessage> {
+        @Override
+        public IMessage onMessage(FamilyTreeSearch message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                mca.entity.data.FamilyTree tree = mca.entity.data.FamilyTree.get(player.world);
+                List<NBTTagCompound> results = new ArrayList<>();
+                String query = message.query == null ? "" : message.query.trim();
+                if (!query.isEmpty()) {
+                    mca.entity.data.FamilyTreeNode direct = null;
+                    try {
+                        direct = tree.get(UUID.fromString(query));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                    if (direct != null) {
+                        results.add(describeSearchResult(direct));
+                    }
+                    for (mca.entity.data.FamilyTreeNode node : tree.getAllWithNameContaining(query, 12)) {
+                        if (direct != null && direct.id().equals(node.id())) {
+                            continue;
+                        }
+                        results.add(describeSearchResult(node));
+                        if (results.size() >= 12) {
+                            break;
+                        }
+                    }
+                }
+                INSTANCE.sendTo(new FamilyTreeSearchResponse(results), player);
+            });
+            return null;
+        }
+
+        private static NBTTagCompound describeSearchResult(mca.entity.data.FamilyTreeNode node) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setUniqueId("uuid", node.id());
+            tag.setString("name", node.getName());
+            tag.setBoolean("isPlayer", node.isPlayer());
+            tag.setBoolean("isDeceased", node.isDeceased());
+            tag.setInteger("gender", node.getGender().getId());
+            return tag;
+        }
+    }
+
+    public static class FamilyTreeSearchResponse implements IMessage {
+        private List<NBTTagCompound> results = new ArrayList<>();
+
+        public FamilyTreeSearchResponse() {
+        }
+
+        public FamilyTreeSearchResponse(List<NBTTagCompound> results) {
+            this.results = results == null ? new ArrayList<NBTTagCompound>() : results;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(results.size());
+            for (NBTTagCompound tag : results) {
+                ByteBufUtils.writeTag(buf, tag);
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            results = new ArrayList<>();
+            int size = buf.readInt();
+            for (int i = 0; i < size; i++) {
+                results.add(ByteBufUtils.readTag(buf));
+            }
+        }
+    }
+
+    public static class FamilyTreeSearchResponseHandler implements IMessageHandler<FamilyTreeSearchResponse, IMessage> {
+        @Override
+        public IMessage onMessage(FamilyTreeSearchResponse message, MessageContext ctx) {
+            GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+            if (screen instanceof mca.client.gui.GuiFamilyTree) {
+                ((mca.client.gui.GuiFamilyTree) screen).setSearchResults(message.results);
             }
             return null;
         }
@@ -764,6 +1064,47 @@ public class NetMCA {
         }
     }
 
+    public static class SetAppearance implements IMessage {
+        private UUID targetUUID;
+        private int style;
+
+        public SetAppearance() {
+        }
+
+        public SetAppearance(UUID targetUUID, int style) {
+            this.targetUUID = targetUUID;
+            this.style = style;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, targetUUID.toString());
+            buf.writeInt(style);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.targetUUID = UUID.fromString(ByteBufUtils.readUTF8String(buf));
+            this.style = buf.readInt();
+        }
+    }
+
+    public static class SetAppearanceHandler implements IMessageHandler<SetAppearance, IMessage> {
+        @Override
+        public IMessage onMessage(SetAppearance message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                for (Entity entity : player.world.loadedEntityList) {
+                    if (entity instanceof EntityVillagerMCA && entity.getUniqueID().equals(message.targetUUID)) {
+                        ((EntityVillagerMCA) entity).setAppearanceStyle(message.style);
+                        break;
+                    }
+                }
+            });
+            return null;
+        }
+    }
+
     public static class SetPlayerGender implements IMessage {
         private EnumGender gender;
 
@@ -869,6 +1210,113 @@ public class NetMCA {
         }
     }
 
+    public static class BlueprintSelect implements IMessage {
+        private String structureId;
+
+        public BlueprintSelect() {
+        }
+
+        public BlueprintSelect(String structureId) {
+            this.structureId = structureId;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, structureId == null ? "" : structureId);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            structureId = ByteBufUtils.readUTF8String(buf);
+        }
+    }
+
+    public static class BlueprintSelectHandler implements IMessageHandler<BlueprintSelect, IMessage> {
+        @Override
+        public IMessage onMessage(BlueprintSelect message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                for (ItemStack stack : player.inventory.mainInventory) {
+                    if (!stack.isEmpty() && stack.getItem() instanceof mca.items.ItemBlueprint) {
+                        if (!stack.hasTagCompound()) {
+                            stack.setTagCompound(new NBTTagCompound());
+                        }
+                        stack.getTagCompound().setString("mca:blueprintId", message.structureId);
+                        break;
+                    }
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class SetPlayerAppearance implements IMessage {
+        private int style;
+
+        public SetPlayerAppearance() {
+        }
+
+        public SetPlayerAppearance(int style) {
+            this.style = style;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(style);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            style = buf.readInt();
+        }
+    }
+
+    public static class SetPlayerAppearanceHandler implements IMessageHandler<SetPlayerAppearance, IMessage> {
+        @Override
+        public IMessage onMessage(SetPlayerAppearance message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                mca.appearance.PlayerAppearanceData.setPacked(player, message.style);
+                NetMCA.INSTANCE.sendToAll(new SyncPlayerAppearance(player.getUniqueID(),
+                        mca.appearance.PlayerAppearanceData.getPacked(player)));
+            });
+            return null;
+        }
+    }
+
+    public static class SyncPlayerAppearance implements IMessage {
+        private UUID uuid;
+        private int style;
+
+        public SyncPlayerAppearance() {
+        }
+
+        public SyncPlayerAppearance(UUID uuid, int style) {
+            this.uuid = uuid;
+            this.style = style;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, uuid.toString());
+            buf.writeInt(style);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            uuid = UUID.fromString(ByteBufUtils.readUTF8String(buf));
+            style = buf.readInt();
+        }
+    }
+
+    public static class SyncPlayerAppearanceHandler implements IMessageHandler<SyncPlayerAppearance, IMessage> {
+        @Override
+        public IMessage onMessage(SyncPlayerAppearance message, MessageContext ctx) {
+            mca.client.render.PlayerAppearanceClient.setStyle(message.uuid, message.style);
+            return null;
+        }
+    }
+
     public static class SetTrackerTarget implements IMessage {
         private UUID uuid;
         private String name;
@@ -953,6 +1401,415 @@ public class NetMCA {
                 if (!player.capabilities.isCreativeMode
                         && (stack.getItem() instanceof mca.items.ItemNeedleAndThread || stack.getItem() instanceof mca.items.ItemComb)) {
                     stack.damageItem(1, player);
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class EditTombstone implements IMessage {
+        private BlockPos pos;
+        private String text;
+
+        public EditTombstone() {
+        }
+
+        public EditTombstone(BlockPos pos, String text) {
+            this.pos = pos;
+            this.text = text == null ? "" : text;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeLong(pos.toLong());
+            ByteBufUtils.writeUTF8String(buf, text);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            pos = BlockPos.fromLong(buf.readLong());
+            text = ByteBufUtils.readUTF8String(buf);
+        }
+    }
+
+    public static class CivilRegistryPage implements IMessage {
+        private int index;
+        private int from;
+        private int snapshotSize;
+        private int journalId;
+
+        public CivilRegistryPage() {
+        }
+
+        public CivilRegistryPage(int index, int from, int snapshotSize, int journalId) {
+            this.index = index;
+            this.from = from;
+            this.snapshotSize = snapshotSize;
+            this.journalId = journalId;
+        }
+
+        public int getIndex() {
+            return index;
+        }
+
+        public int getFrom() {
+            return from;
+        }
+
+        public int getSnapshotSize() {
+            return snapshotSize;
+        }
+
+        public int getJournalId() {
+            return journalId;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(index);
+            buf.writeInt(from);
+            buf.writeInt(snapshotSize);
+            buf.writeInt(journalId);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            index = buf.readInt();
+            from = buf.readInt();
+            snapshotSize = buf.readInt();
+            journalId = buf.readInt();
+        }
+    }
+
+    public static class CivilRegistryPageHandler implements IMessageHandler<CivilRegistryPage, IMessage> {
+        @Override
+        public IMessage onMessage(CivilRegistryPage message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                mca.village.VillageManager manager = mca.village.VillageManager.get(player.world);
+                mca.village.Village village = PlayerSaveData.get(player).getLastSeenVillage(manager);
+                if (village == null) {
+                    INSTANCE.sendTo(new CivilRegistryResponse(message.getIndex(), 0, -1,
+                            new ArrayList<NBTTagCompound>()), player);
+                    return;
+                }
+                int currentJournalId = village.getId();
+                boolean opening = message.getFrom() == 0 && message.getSnapshotSize() == -1 && message.getJournalId() < 0;
+                if (!opening && (message.getSnapshotSize() < 0 || message.getFrom() < 0
+                        || message.getFrom() > message.getSnapshotSize() || message.getJournalId() != currentJournalId)) {
+                    INSTANCE.sendTo(new CivilRegistryResponse(message.getIndex(), 0, -1,
+                            new ArrayList<NBTTagCompound>()), player);
+                    return;
+                }
+                mca.village.CivilRegistry registry = village.getCivilRegistry();
+                if (opening) {
+                    registry.openReader(player.getUniqueID());
+                } else if (!registry.continueReader(player.getUniqueID())) {
+                    INSTANCE.sendTo(new CivilRegistryResponse(message.getIndex(), 0, -1,
+                            new ArrayList<NBTTagCompound>()), player);
+                    return;
+                }
+                int size = registry.getEntryCount();
+                int snapshot = message.getSnapshotSize() == -1 && message.getFrom() == 0
+                        ? size : message.getSnapshotSize();
+                if (message.getFrom() < 0 || snapshot < 0 || snapshot > size || message.getFrom() > snapshot) {
+                    INSTANCE.sendTo(new CivilRegistryResponse(message.getIndex(), snapshot, -1,
+                            new ArrayList<NBTTagCompound>()), player);
+                    return;
+                }
+                int start = size - snapshot + message.getFrom();
+                List<NBTTagCompound> entries = new ArrayList<>();
+                for (mca.village.CivilRegistry.Entry entry : registry.getPage(start, start + mca.village.CivilRegistry.PAGE_ENTRIES)) {
+                    entries.add(entry.toNbt());
+                }
+                INSTANCE.sendTo(new CivilRegistryResponse(message.getIndex(), snapshot, currentJournalId, entries), player);
+            });
+            return null;
+        }
+    }
+
+    public static class CivilRegistryResponse implements IMessage {
+        private int index;
+        private int snapshotSize;
+        private int journalId;
+        private List<NBTTagCompound> entries = new ArrayList<>();
+
+        public CivilRegistryResponse() {
+        }
+
+        public CivilRegistryResponse(int index, int snapshotSize, int journalId, List<NBTTagCompound> entries) {
+            this.index = index;
+            this.snapshotSize = snapshotSize;
+            this.journalId = journalId;
+            this.entries = entries == null ? new ArrayList<NBTTagCompound>() : entries;
+        }
+
+        public int getIndex() {
+            return index;
+        }
+
+        public int getSnapshotSize() {
+            return snapshotSize;
+        }
+
+        public int getJournalId() {
+            return journalId;
+        }
+
+        public List<NBTTagCompound> getEntries() {
+            return entries;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(index);
+            buf.writeInt(snapshotSize);
+            buf.writeInt(journalId);
+            buf.writeInt(entries.size());
+            for (NBTTagCompound entry : entries) {
+                ByteBufUtils.writeTag(buf, entry);
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            index = buf.readInt();
+            snapshotSize = buf.readInt();
+            journalId = buf.readInt();
+            int size = buf.readInt();
+            entries = new ArrayList<>();
+            for (int i = 0; i < size; i++) {
+                entries.add(ByteBufUtils.readTag(buf));
+            }
+        }
+    }
+
+    public static class CivilRegistryResponseHandler implements IMessageHandler<CivilRegistryResponse, IMessage> {
+        @Override
+        public IMessage onMessage(CivilRegistryResponse message, MessageContext ctx) {
+            GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+            if (screen instanceof mca.client.gui.GuiMCAWrittenBook) {
+                ((mca.client.gui.GuiMCAWrittenBook) screen).receiveCivilRegistryResponse(message);
+            }
+            return null;
+        }
+    }
+
+    public static class EditTombstoneHandler implements IMessageHandler<EditTombstone, IMessage> {
+        @Override
+        public IMessage onMessage(EditTombstone message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                if (player.isSpectator() || message.pos == null) {
+                    return;
+                }
+                if (player.getDistanceSq(message.pos) > 64.0D) {
+                    return;
+                }
+                TileEntity tile = player.world.getTileEntity(message.pos);
+                if (tile instanceof TileTombstone) {
+                    ((TileTombstone) tile).setText(message.text);
+                }
+            });
+            return null;
+        }
+    }
+
+    // ===== 高版本风格数据驱动对话网络包 =====
+
+    public static class InteractionDialogueInit implements IMessage {
+        private UUID targetUUID;
+
+        public InteractionDialogueInit() {
+        }
+
+        public InteractionDialogueInit(UUID targetUUID) {
+            this.targetUUID = targetUUID;
+        }
+
+        public UUID getTargetUUID() {
+            return targetUUID;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(targetUUID != null);
+            if (targetUUID != null) {
+                buf.writeLong(targetUUID.getMostSignificantBits());
+                buf.writeLong(targetUUID.getLeastSignificantBits());
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            if (buf.readBoolean()) {
+                targetUUID = new UUID(buf.readLong(), buf.readLong());
+            }
+        }
+    }
+
+    public static class InteractionDialogueInitHandler implements IMessageHandler<InteractionDialogueInit, IMessage> {
+        @Override
+        public IMessage onMessage(InteractionDialogueInit message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                if (message.targetUUID == null) {
+                    return;
+                }
+                Entity entity = player.getServerWorld().getEntityFromUuid(message.targetUUID);
+                if (entity instanceof EntityVillagerMCA) {
+                    Dialogues.getInstance().handleInit((EntityVillagerMCA) entity, player);
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class InteractionDialogueResponse implements IMessage {
+        private String question;
+        private List<String> answers = new ArrayList<>();
+
+        public InteractionDialogueResponse() {
+        }
+
+        public InteractionDialogueResponse(String question, List<String> answers) {
+            this.question = question == null ? "" : question;
+            this.answers = answers == null ? new ArrayList<String>() : answers;
+        }
+
+        public String getQuestion() {
+            return question;
+        }
+
+        public List<String> getAnswers() {
+            return answers;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, question == null ? "" : question);
+            buf.writeInt(answers.size());
+            for (String answer : answers) {
+                ByteBufUtils.writeUTF8String(buf, answer == null ? "" : answer);
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            question = ByteBufUtils.readUTF8String(buf);
+            int size = buf.readInt();
+            answers = new ArrayList<>();
+            for (int i = 0; i < size; i++) {
+                answers.add(ByteBufUtils.readUTF8String(buf));
+            }
+        }
+    }
+
+    public static class InteractionDialogueResponseHandler implements IMessageHandler<InteractionDialogueResponse, IMessage> {
+        @Override
+        public IMessage onMessage(InteractionDialogueResponse message, MessageContext ctx) {
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+                if (screen instanceof GuiInteract) {
+                    ((GuiInteract) screen).setDialogue(message.question, message.answers);
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class InteractionDialogueQuestionResponse implements IMessage {
+        private String text = "";
+        private boolean silent;
+
+        public InteractionDialogueQuestionResponse() {
+        }
+
+        public InteractionDialogueQuestionResponse(String text, boolean silent) {
+            this.text = text == null ? "" : text;
+            this.silent = silent;
+        }
+
+        public String getText() {
+            return text;
+        }
+
+        public boolean isSilent() {
+            return silent;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, text == null ? "" : text);
+            buf.writeBoolean(silent);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            text = ByteBufUtils.readUTF8String(buf);
+            silent = buf.readBoolean();
+        }
+    }
+
+    public static class InteractionDialogueQuestionResponseHandler implements IMessageHandler<InteractionDialogueQuestionResponse, IMessage> {
+        @Override
+        public IMessage onMessage(InteractionDialogueQuestionResponse message, MessageContext ctx) {
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+                if (screen instanceof GuiInteract) {
+                    ((GuiInteract) screen).setLastPhrase(message.text, message.silent);
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class InteractionDialogueMessage implements IMessage {
+        private UUID targetUUID;
+        private String question;
+        private String answer;
+
+        public InteractionDialogueMessage() {
+        }
+
+        public InteractionDialogueMessage(UUID targetUUID, String question, String answer) {
+            this.targetUUID = targetUUID;
+            this.question = question;
+            this.answer = answer;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(targetUUID != null);
+            if (targetUUID != null) {
+                buf.writeLong(targetUUID.getMostSignificantBits());
+                buf.writeLong(targetUUID.getLeastSignificantBits());
+            }
+            ByteBufUtils.writeUTF8String(buf, question == null ? "" : question);
+            ByteBufUtils.writeUTF8String(buf, answer == null ? "" : answer);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            if (buf.readBoolean()) {
+                targetUUID = new UUID(buf.readLong(), buf.readLong());
+            }
+            question = ByteBufUtils.readUTF8String(buf);
+            answer = ByteBufUtils.readUTF8String(buf);
+        }
+    }
+
+    public static class InteractionDialogueMessageHandler implements IMessageHandler<InteractionDialogueMessage, IMessage> {
+        @Override
+        public IMessage onMessage(InteractionDialogueMessage message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                if (message.targetUUID == null) {
+                    return;
+                }
+                Entity entity = player.getServerWorld().getEntityFromUuid(message.targetUUID);
+                if (entity instanceof EntityVillagerMCA) {
+                    Dialogues.getInstance().selectAnswer((EntityVillagerMCA) entity, player, message.question, message.answer);
                 }
             });
             return null;

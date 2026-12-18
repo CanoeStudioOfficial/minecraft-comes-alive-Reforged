@@ -1,5 +1,16 @@
 [
     {
+      "id": 13,
+      "identifier": "gui.button.talk",
+      "x": -90,
+      "y": -115,
+      "width": 80,
+      "height": 20,
+      "notifyServer": false,
+      "targetServer": false,
+      "constraints": ""
+    },
+    {
       "id": 1,
       "identifier": "gui.button.interact",
       "x": 140,

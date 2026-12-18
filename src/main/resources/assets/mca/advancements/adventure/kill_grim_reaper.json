@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:adventure/kill_a_mob",
+  "display": {
+    "title": {"translate": "advancement.mca.kill_grim_reaper"},
+    "description": {"translate": "advancement.mca.kill_grim_reaper.description"},
+    "icon": {"item": "mca:scythe"},
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "killed_reaper": {
+      "trigger": "mca:generic_event",
+      "conditions": {"event": "kill_grim_reaper"}
+    }
+  },
+  "requirements": [["killed_reaper"]],
+  "rewards": {"experience": 900}
+}

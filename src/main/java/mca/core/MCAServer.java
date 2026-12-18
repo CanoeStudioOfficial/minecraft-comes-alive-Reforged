@@ -4,6 +4,7 @@ import mca.core.minecraft.ItemsMCA;
 import mca.core.minecraft.VillageHelper;
 import mca.entity.EntityGrimReaper;
 import mca.entity.EntityVillagerMCA;
+import mca.entity.ai.Mourning;
 import mca.entity.data.PlayerSaveData;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.EntityLightningBolt;
@@ -38,9 +39,11 @@ public class MCAServer {
 
     public void tick() {
         serverTicks++;
+        Mourning.tickAmbientMourning(FMLCommonHandler.instance().getMinecraftServerInstance());
 
         if (serverTicks >= 100) {
             World overworld = FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(0);
+            mca.village.VillageManager.tick(overworld);
             VillageHelper.tick(overworld);
             serverTicks = 0;
         }
@@ -209,6 +212,7 @@ public class MCAServer {
         // server thread before sending the success messages.
         senderData.marry(receiver.getUniqueID(), receiver.getName());
         receiverData.marry(sender.getUniqueID(), sender.getName());
+        mca.village.VillageManager.get(sender.world).recordPlayerMarriage(sender, receiver);
         removeAllProposalsFor(sender.getUniqueID());
         removeAllProposalsFor(receiver.getUniqueID());
         successMessage(receiver, sender.getName() + " has accepted your proposal!");

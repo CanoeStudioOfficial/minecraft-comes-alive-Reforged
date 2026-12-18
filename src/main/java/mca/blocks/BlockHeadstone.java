@@ -1,5 +1,9 @@
 package mca.blocks;
 
+import mca.core.MCA;
+import mca.core.minecraft.BlocksMCA;
+import mca.core.minecraft.ItemsMCA;
+import mca.items.ItemScythe;
 import mca.tile.TileTombstone;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
@@ -9,19 +13,23 @@ import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
+import javax.annotation.Nullable;
 import java.util.Random;
 
 public class BlockHeadstone extends BlockContainer {
@@ -31,13 +39,18 @@ public class BlockHeadstone extends BlockContainer {
     private final boolean requiresSolid;
     private final float textY;
     private final float textZ;
+    private final int lineWidth;
+    private final int maxTextHeight;
 
-    public BlockHeadstone(AxisAlignedBB northShape, boolean requiresSolid, float textY, float textZ) {
+    public BlockHeadstone(AxisAlignedBB northShape, boolean requiresSolid, float textY, float textZ,
+                          int lineWidth, int maxTextHeight) {
         super(Material.ROCK);
         this.northShape = northShape;
         this.requiresSolid = requiresSolid;
         this.textY = textY;
         this.textZ = textZ;
+        this.lineWidth = lineWidth;
+        this.maxTextHeight = maxTextHeight;
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
     }
 
@@ -47,6 +60,14 @@ public class BlockHeadstone extends BlockContainer {
 
     public float getTextZ() {
         return textZ;
+    }
+
+    public int getLineWidth() {
+        return lineWidth;
+    }
+
+    public int getMaxTextHeight() {
+        return maxTextHeight;
     }
 
     @Override
@@ -115,7 +136,9 @@ public class BlockHeadstone extends BlockContainer {
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, net.minecraft.block.Block blockIn, BlockPos fromPos) {
         if (requiresSolid && !worldIn.getBlockState(pos.down()).isTopSolid()) {
-            dropBlockAsItem(worldIn, pos, state, 0);
+            TileEntity tile = worldIn.getTileEntity(pos);
+            TileTombstone.dropTombstone(worldIn, pos, tile instanceof TileTombstone ? (TileTombstone) tile : null,
+                    new ItemStack(Item.getItemFromBlock(this)));
             worldIn.setBlockToAir(pos);
         }
     }
@@ -131,17 +154,137 @@ public class BlockHeadstone extends BlockContainer {
     }
 
     @Override
-    public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn,
-                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        if (worldIn.isRemote) {
-            return true;
-        }
+    public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
+        super.onBlockPlacedBy(worldIn, pos, state, placer, stack);
         TileEntity tile = worldIn.getTileEntity(pos);
         if (tile instanceof TileTombstone) {
-            playerIn.openEditSign((TileTombstone) tile);
-            return true;
+            ((TileTombstone) tile).readFromItemStack(stack);
+        }
+    }
+
+    @Override
+    public void harvestBlock(World worldIn, EntityPlayer player, BlockPos pos, IBlockState state,
+                             @Nullable TileEntity te, ItemStack stack) {
+        if (!worldIn.isRemote) {
+            TileTombstone tombstone = te instanceof TileTombstone ? (TileTombstone) te : null;
+            int silkTouch = net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                    net.minecraft.init.Enchantments.SILK_TOUCH, stack);
+            if (silkTouch > 0) {
+                TileTombstone.dropTombstone(worldIn, pos, tombstone, new ItemStack(Item.getItemFromBlock(this)));
+            } else {
+                // 对齐高版本战利品表：无精准采集时掉落对应材料并有概率额外掉落骨头/骷髅。
+                String id = getRegistryName() == null ? "" : getRegistryName().toString();
+                ItemStack material;
+                if (id.startsWith("mca:wooden_")) {
+                    material = new ItemStack(net.minecraft.init.Blocks.PLANKS, 4, 0);
+                } else if (id.startsWith("mca:golden_")) {
+                    material = new ItemStack(Items.GOLD_NUGGET, 1);
+                } else if (id.startsWith("mca:deepslate_")) {
+                    material = new ItemStack(net.minecraft.init.Blocks.COBBLESTONE, 4);
+                } else if (id.contains("gravelling") || id.contains("wall")) {
+                    material = new ItemStack(net.minecraft.init.Blocks.COBBLESTONE, 3);
+                } else {
+                    material = new ItemStack(net.minecraft.init.Blocks.COBBLESTONE, 4);
+                }
+                spawnAsEntity(worldIn, pos, material);
+                int fortune = net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                        net.minecraft.init.Enchantments.FORTUNE, stack);
+                float chance = fortune >= 4 ? 1.0F
+                        : new float[]{0.2F, 0.4F, 0.5F, 0.7F}[Math.max(0, fortune)];
+                if (worldIn.rand.nextFloat() < chance) {
+                    spawnAsEntity(worldIn, pos, new ItemStack(Items.SKULL, 3 + worldIn.rand.nextInt(6), 0));
+                }
+            }
+        }
+        worldIn.setBlockState(pos, net.minecraft.init.Blocks.AIR.getDefaultState(), 3);
+    }
+
+    @Override
+    public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        TileEntity tile = worldIn.getTileEntity(pos);
+        if (tile instanceof TileTombstone) {
+            return handleUse(worldIn, pos, (TileTombstone) tile, playerIn, hand);
         }
         return false;
+    }
+
+    /** Shared interaction for headstones and the legacy tombstone block. */
+    public static boolean handleUse(World worldIn, BlockPos pos, TileTombstone grave, EntityPlayer playerIn, EnumHand hand) {
+        ItemStack held = playerIn.getHeldItem(hand);
+
+        if (held.getItem() == Items.BONE && TileTombstone.hasRemainsTag(held)) {
+            if (!worldIn.isRemote && !grave.hasEntity() && !grave.isResurrecting()) {
+                grave.buryFromRemains(held);
+                if (!playerIn.capabilities.isCreativeMode) {
+                    held.shrink(1);
+                }
+            }
+            return true;
+        }
+
+        if (held.getItem() instanceof ItemScythe) {
+            if (!grave.hasEntity()) {
+                return false;
+            }
+            if (!worldIn.isRemote && !grave.isResurrecting() && ItemScythe.hasSoul(held)) {
+                grave.startResurrecting(false);
+                ItemScythe.setSoul(held, false);
+                mca.advancement.MCACriterionTriggers.triggerGenericEvent(playerIn, "scytheRevive");
+            }
+            return true;
+        }
+
+        if (held.getItem() == ItemsMCA.STAFF_OF_LIFE) {
+            if (!grave.hasEntity()) {
+                return false;
+            }
+            if (!worldIn.isRemote && !grave.isResurrecting()) {
+                if (!MCA.getConfig().enableRevivals) {
+                    playerIn.sendMessage(new TextComponentTranslation("notify.revival.disabled"));
+                    return true;
+                }
+                grave.startResurrecting(true);
+                mca.advancement.MCACriterionTriggers.triggerGenericEvent(playerIn, "staffOfLife");
+                if (!playerIn.capabilities.isCreativeMode) {
+                    held.damageItem(1, playerIn);
+                }
+            }
+            return true;
+        }
+
+        if (worldIn.isRemote) {
+            MCA.proxy.openTombstoneEditor(pos, grave.getEditableText());
+        }
+        return true;
+    }
+
+    @Override
+    public void randomDisplayTick(IBlockState stateIn, World worldIn, BlockPos pos, Random rand) {
+        TileEntity tile = worldIn.getTileEntity(pos);
+        if (tile instanceof TileTombstone && ((TileTombstone) tile).isResurrecting()) {
+            for (int i = 0; i < rand.nextInt(4) + 1; i++) {
+                worldIn.spawnParticle(rand.nextBoolean() ? EnumParticleTypes.SMOKE_LARGE : EnumParticleTypes.SMOKE_NORMAL,
+                        pos.getX() + rand.nextFloat(), pos.getY() + rand.nextFloat(), pos.getZ() + rand.nextFloat(),
+                        (rand.nextFloat() - 0.5F) / 10.0F, 0.0D, (rand.nextFloat() - 0.5F) / 10.0F);
+            }
+        }
+    }
+
+    @Override
+    public boolean canProvidePower(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getWeakPower(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side) {
+        TileEntity tile = blockAccess.getTileEntity(pos);
+        return tile instanceof TileTombstone && ((TileTombstone) tile).hasEntity() ? 15 : 0;
+    }
+
+    @Override
+    public int getStrongPower(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side) {
+        return side == blockState.getValue(FACING) ? getWeakPower(blockState, blockAccess, pos, side) : 0;
     }
 
     @Override

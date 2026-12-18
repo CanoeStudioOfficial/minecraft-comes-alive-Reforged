@@ -23,6 +23,7 @@ import net.minecraft.init.MobEffects;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
@@ -245,6 +246,13 @@ public class EntityGrimReaper extends EntityMob {
     @Override
     public void onDeath(DamageSource source) {
         super.onDeath(source);
+        if (!world.isRemote && source != null && source.getTrueSource() instanceof EntityPlayer) {
+            EntityPlayer killer = (EntityPlayer) source.getTrueSource();
+            NBTTagCompound persisted = killer.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
+            persisted.setBoolean("mca:kill_grim_reaper", true);
+            killer.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, persisted);
+            mca.advancement.MCACriterionTriggers.triggerGenericEvent(killer, "kill_grim_reaper");
+        }
     }
 
     @Override

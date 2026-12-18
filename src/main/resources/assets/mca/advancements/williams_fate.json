@@ -1,0 +1,14 @@
+{
+  "parent": "mca:root",
+  "display": {
+    "title": {"translate": "advancement.mca.williams_fate"},
+    "description": {"translate": "advancement.mca.williams_fate.description"},
+    "icon": {"item": "mca:upright_headstone"},
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {"subject_fate": {"trigger": "mca:villager_fate", "conditions": {"cause": "minecraft:warden", "user_relation": "mayor"}}},
+  "requirements": [["subject_fate"]]
+}

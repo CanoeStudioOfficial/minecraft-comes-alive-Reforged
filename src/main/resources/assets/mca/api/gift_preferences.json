@@ -1,0 +1,44 @@
+{
+  "multipliers": {
+    "loved": 1.6,
+    "liked": 1.3,
+    "neutral": 1.0,
+    "disliked": 0.55,
+    "hated": 0.3
+  },
+  "categories": {
+    "cult": ["*cult*"],
+    "book": ["*book*"],
+    "valuable": ["*emerald*", "diamond", "*gold_ingot*", "*iron_ingot*", "*lapis*", "*amethyst*", "*rose_gold*", "*netherite*"],
+    "food": ["*bread*", "*cake*", "*cookie*", "*apple*", "*beef*", "*porkchop*", "*chicken*", "*mutton*", "*fish*", "*potato*", "*carrot*", "*stew*", "*potion*"],
+    "flower": ["*flower*", "*poppy*", "*dandelion*", "*tulip*", "*orchid*", "*daisy*", "*rose*", "*lily*"],
+    "weapon": ["*sword*", "*bow*", "*crossbow*", "*axe*", "*spear*", "*trident*"],
+    "tool": ["*pickaxe*", "*shovel*", "*hoe*", "shears", "flint_and_steel"],
+    "map": ["*map*", "compass", "clock", "*blueprint*", "spyglass"],
+    "junk": ["*rotten*", "*poisonous*", "*spider_eye*", "dirt", "gravel", "*ash*"],
+    "material": ["*seed*", "*sapling*", "*log*", "*plank*", "*string*", "*leather*", "*wool*", "*bone*", "*feather*"]
+  },
+  "professions": {
+    "mca:adventurer": {"loved": ["map"], "liked": ["weapon", "tool"], "disliked": ["junk"]},
+    "mca:cultist": {"loved": ["cult", "book"], "disliked": ["flower"]},
+    "farmer": {"liked": ["food", "material"]},
+    "baker": {"liked": ["food", "material"]},
+    "butcher": {"liked": ["food", "material"]},
+    "fisherman": {"liked": ["food", "material"]},
+    "librarian": {"liked": ["book", "valuable"]},
+    "cartographer": {"liked": ["book", "valuable"]},
+    "cleric": {"liked": ["book", "valuable"]},
+    "armorer": {"liked": ["weapon", "tool", "valuable"]},
+    "weaponsmith": {"liked": ["weapon", "tool", "valuable"]},
+    "toolsmith": {"liked": ["weapon", "tool", "valuable"]},
+    "guard": {"liked": ["weapon", "tool", "valuable"]},
+    "bandit": {"liked": ["weapon", "tool", "valuable"]},
+    "miner": {"liked": ["weapon", "tool", "valuable"]},
+    "alchemist": {"liked": ["book", "flower", "valuable"]}
+  },
+  "traits": {
+    "sirben": {"loved": ["cult"]},
+    "vegetarian": {"disliked": ["food"]},
+    "athletic": {"liked": ["weapon", "tool"]}
+  }
+}

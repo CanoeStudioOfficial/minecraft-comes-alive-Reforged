@@ -1,5 +1,6 @@
 package mca.entity.ai;
 
+import mca.compat.RetroFutureCompat;
 import mca.compat.TConstructCompat;
 import mca.entity.EntityVillagerMCA;
 import mca.util.RangedWeaponUtil;
@@ -96,7 +97,7 @@ public class EntityAIArcherGuard extends EntityAIBase {
         updateSeeTime(canSee);
         updateMovement(target, distanceSquared, canSee);
         ItemStack weapon = this.archer.getHeldItemMainhand();
-        if (TConstructCompat.isCrossbow(weapon)) {
+        if (TConstructCompat.isCrossbow(weapon) || RetroFutureCompat.isCrossbow(weapon)) {
             updateCrossbowAttack(target, weapon, distanceSquared, canSee);
         } else {
             updateBowAttack(target, distanceSquared, canSee);
@@ -189,6 +190,7 @@ public class EntityAIArcherGuard extends EntityAIBase {
         this.crossbowChargeTicks++;
         if (this.crossbowChargeTicks >= 20) {
             TConstructCompat.setCrossbowLoaded(weapon, false);
+            RetroFutureCompat.setCrossbowLoaded(weapon, false);
             this.archer.attackEntityWithRangedAttack(target, 1.0F);
             this.archer.resetActiveHand();
             this.archer.setSwingingArms(false);
@@ -207,6 +209,9 @@ public class EntityAIArcherGuard extends EntityAIBase {
         ItemStack weapon = this.archer.getHeldItemMainhand();
         if (TConstructCompat.isCrossbow(weapon)) {
             TConstructCompat.setCrossbowLoaded(weapon, false);
+        }
+        if (RetroFutureCompat.isCrossbow(weapon)) {
+            RetroFutureCompat.setCrossbowLoaded(weapon, false);
         }
 
         if (clearTarget) {

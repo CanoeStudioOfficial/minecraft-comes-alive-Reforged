@@ -7,7 +7,9 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class Config implements Serializable {
     private transient final Configuration config;
@@ -38,6 +40,42 @@ public final class Config implements Serializable {
     public boolean giveCrystalBall;
     public boolean enableStructureSpawning;
     public boolean serverEnableStructureSpawning;
+    public boolean enableGraveyardBurial;
+    public String defaultHeadstoneType;
+    public boolean enableMourning;
+    public float giftMoodEffect;
+    public float baseGiftMoodEffect;
+    public float traitChance;
+    public float traitInheritChance;
+    public String[] disabledTraits;
+    public float geneticImmigrantChance;
+    public int giftDesaturationQueueLength;
+    public float giftDesaturationFactor;
+    public double giftDesaturationExponent;
+    public double giftSatisfactionFactor;
+    public int giftDesaturationReset;
+    public int greetHeartsThreshold;
+    public int greetAfterDays;
+    public int villageRadius;
+    public int villageScanRadius;
+    public int villageScanInterval;
+    public boolean enableVillageAutoScan;
+    public float marriageChancePerMinute;
+    public float villagerProcreationChancePerMinute;
+    public float villagePopulationThreshold;
+    public float villageMarriageThreshold;
+    public boolean villagerMarriageNotification;
+    public boolean villagerBirthNotification;
+    public boolean enterVillageNotification;
+    public float adventurerAtInnChancePerMinute;
+    public int adventurerStayTime;
+    public boolean innSpawnsAdventurers;
+    public boolean innSpawnsCultists;
+    public boolean innSpawnsWanderingTraders;
+    public boolean innArrivalNotification;
+    public float taxesFactor;
+    public int taxSeason;
+    public Map<String, Float> taxesMap = new LinkedHashMap<>();
 
     public Config(FMLPreInitializationEvent event) {
         config = new Configuration(event.getSuggestedConfigurationFile());
@@ -70,6 +108,65 @@ public final class Config implements Serializable {
         giveCrystalBall = config.get("General", "Give Crystal Ball", true, "Give each player a crystal ball until their destiny is chosen.").getBoolean();
         enableStructureSpawning = config.get("General", "Enable Destiny Structures", true, "Allow crystal ball destiny structures in single-player and LAN worlds.").getBoolean();
         serverEnableStructureSpawning = config.get("server", "Enable Destiny Structures", false, "Allow crystal ball destiny structures on dedicated servers.").getBoolean();
+        enableGraveyardBurial = config.get("General", "Enable Graveyard Burial?", true, "Should dead villagers be buried in the nearest empty gravestone? Lingering graves can be revived with the Staff of Life or a charged Scythe.").getBoolean();
+        defaultHeadstoneType = config.get("General", "Default Headstone Type", "cross_headstone", "Block ID (without namespace) of the headstone placed for remembered villagers when no empty grave is nearby.").getString();
+        enableMourning = config.get("General", "Enable Mourning?", true, "Should villagers hold flowers and grieve at the graves of deceased family members and occasionally mourn occupied graves?").getBoolean();
+        giftMoodEffect = (float) config.get("General", "Gift Mood Effect", 0.5D, "How much a gift influences a villager's mood.").getDouble();
+        baseGiftMoodEffect = config.get("General", "Base Gift Mood Effect", 2, "Base mood effect of a gift, independent of previous gifts.").getInt();
+        traitChance = (float) config.get("General", "Trait Chance", 0.25D, "Chance multiplier (0-1) of a villager having a trait. High-version MCA defaults to 0.25.").getDouble();
+        traitInheritChance = (float) config.get("General", "Trait Inherit Chance", 0.5D, "Chance multiplier (0-1) of a child inheriting a parent's trait. High-version MCA defaults to 0.5.").getDouble();
+        disabledTraits = config.getStringList("Disabled Traits", "General", new String[0], "Trait ids (e.g. 'sirben' or 'mca:sirben') that will not be randomly assigned. Existing traits are kept.");
+        geneticImmigrantChance = (float) config.get("General", "Genetic Immigrant Chance", 0.2D, "Chance that a newly spawned villager ignores local climate for its skin pigmentation genes.").getDouble();
+        giftDesaturationQueueLength = config.get("General", "Gift Desaturation Queue Length", 16, "Number of entries in the gift desaturation queue.").getInt();
+        giftDesaturationFactor = (float) config.get("General", "Gift Desaturation Factor", 0.5D, "Factor controlling how much repeated gifts lose effectiveness.").getDouble();
+        giftDesaturationExponent = config.get("General", "Gift Desaturation Exponent", 0.85D, "Exponent applied to desaturation formula; reduces impact of expensive gifts.").getDouble();
+        giftSatisfactionFactor = config.get("General", "Gift Satisfaction Factor", 0.33D, "Factor multiplying the satisfaction value to determine heart impact from gifts.").getDouble();
+        giftDesaturationReset = config.get("General", "Gift Desaturation Reset", 24000, "Time (in ticks) after which one gift desaturation entry is popped.").getInt();
+        greetHeartsThreshold = config.get("General", "Greet Hearts Threshold", 75, "Minimum absolute hearts for a villager to greet a returning player.").getInt();
+        greetAfterDays = config.get("General", "Greet After Days", 1, "Days a player must be away before a friendly villager greets them.").getInt();
+        villageRadius = config.get("Village", "Village Radius", 64, "Default radius of an MCA village.").getInt();
+        villageScanRadius = config.get("Village", "Building Scan Radius", 32, "Radius scanned around the village center for buildings.").getInt();
+        villageScanInterval = config.get("Village", "Building Scan Interval", 6000, "Ticks between automatic building scans.").getInt();
+        enableVillageAutoScan = config.get("Village", "Enable Village Auto Scan", true, "Automatically scan villages for buildings.").getBoolean();
+        marriageChancePerMinute = (float) config.get("Village", "Marriage Chance Per Minute", 0.05D, "Chance (0-1) per minute that a villager marriage event occurs in the village.").getDouble();
+        villagerProcreationChancePerMinute = (float) config.get("Village", "Villager Procreation Chance Per Minute", 0.05D, "Chance (0-1) per minute that a married couple in the village will procreate.").getDouble();
+        villagePopulationThreshold = (float) config.get("Village", "Population Threshold", 0.75D, "Villagers stop procreating when the population reaches this fraction of the village bed capacity.").getDouble();
+        villageMarriageThreshold = (float) config.get("Village", "Marriage Threshold", 0.5D, "Marriage events only occur when the fraction of unmarried adults is above this threshold.").getDouble();
+        villagerMarriageNotification = config.get("Village", "Villager Marriage Notification", true, "Notify players in the village when two villagers marry.").getBoolean();
+        villagerBirthNotification = config.get("Village", "Villager Birth Notification", true, "Notify players in the village when a villager gives birth.").getBoolean();
+        enterVillageNotification = config.get("Village", "Enter Village Notification", true, "Show a chat message when entering or leaving an MCA village.").getBoolean();
+        adventurerAtInnChancePerMinute = (float) config.get("Village", "Adventurer At Inn Chance Per Minute", 0.05D, "Chance (0-1) per minute that an inn attracts a visitor.").getDouble();
+        adventurerStayTime = config.get("Village", "Adventurer Stay Time", 48000, "Ticks a visitor stays at an inn before leaving (reserved for despawn-aware visitors).").getInt();
+        innSpawnsAdventurers = config.get("Village", "Inn Spawns Adventurers", true, "Allow random adventurer visitors at inns.").getBoolean();
+        innSpawnsCultists = config.get("Village", "Inn Spawns Cultists", true, "Allow sinister visitors at inns.").getBoolean();
+        innSpawnsWanderingTraders = config.get("Village", "Inn Spawns Wandering Traders", true, "Allow travelling merchant visitors at inns.").getBoolean();
+        innArrivalNotification = config.get("Village", "Inn Arrival Notification", true, "Notify players in the village when a visitor arrives at an inn.").getBoolean();
+        taxesFactor = (float) config.get("Village", "Taxes Factor", 0.5D, "Multiplier applied to village taxes collected each tax season.").getDouble();
+        taxSeason = config.get("Village", "Tax Season", 168000, "Ticks between village tax seasons. High-version MCA defaults to 168000.").getInt();
+        taxesMap.clear();
+        String[] taxEntries = config.get("Village", "Taxes Map", new String[]{"minecraft:emerald=1.0"},
+                "Item id and value pairs separated by '=', e.g. minecraft:emerald=1.0.").getStringList();
+        for (String entry : taxEntries) {
+            if (entry == null) {
+                continue;
+            }
+            int split = entry.indexOf('=');
+            if (split <= 0 || split >= entry.length() - 1) {
+                continue;
+            }
+            String id = entry.substring(0, split).trim();
+            String priceText = entry.substring(split + 1).trim();
+            try {
+                float price = Float.parseFloat(priceText);
+                if (id.length() > 0 && Float.isFinite(price) && price > 0.0F) {
+                    taxesMap.put(id, price);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (taxesMap.isEmpty()) {
+            taxesMap.put("minecraft:emerald", 1.0F);
+        }
         villagerMaxHealth = config.get("General", "Villager Max Health", 20, "Each villager's maximum health. 1 point equals 1 heart.").getInt();
         config.save();
     }

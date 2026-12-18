@@ -12,7 +12,8 @@ public final class TConstructCompat {
     }
 
     public static boolean canUseWithRaids() {
-        return RaidsBackportCompat.isLoaded() && Loader.isModLoaded(MODID);
+        return (RaidsBackportCompat.isLoaded() || Loader.isModLoaded("retrofuturevillageandpillage"))
+                && Loader.isModLoaded(MODID);
     }
 
     public static ItemStack getPillagerCrossbow(EntityLivingBase entity) {

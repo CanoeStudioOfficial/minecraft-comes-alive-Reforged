@@ -1,0 +1,17 @@
+{
+  "parent": "mca:monster",
+  "display": {
+    "title": {"translate": "advancement.mca.baby_dropped"},
+    "description": {"translate": "advancement.mca.baby_dropped.description"},
+    "icon": {"item": "mca:bouquet"},
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "baby": {"trigger": "mca:rank", "conditions": {"rank": "monarch"}},
+    "baby_drop_attempts": {"trigger": "mca:baby_dropped", "conditions": {"count": 5}}
+  },
+  "requirements": [["baby", "baby_drop_attempts"]]
+}

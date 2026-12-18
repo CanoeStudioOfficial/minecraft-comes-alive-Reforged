@@ -16,6 +16,7 @@ public class Constants {
     public static final int GUI_ID_VILLAGER_TRACKER = 11;
     public static final int GUI_ID_NEEDLE_AND_THREAD = 12;
     public static final int GUI_ID_COMB = 13;
+    public static final int GUI_ID_PLAYER_APPEARANCE = 14;
     public static final UUID ZERO_UUID = new UUID(0, 0);
     private static final String SECTION_SIGN = "\u00a7";
 

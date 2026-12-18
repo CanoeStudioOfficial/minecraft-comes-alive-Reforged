@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
 import net.minecraft.client.renderer.entity.layers.LayerHeldItem;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
 
 public class RenderVillagerMCA<T extends EntityVillagerMCA> extends RenderBiped<EntityVillagerMCA> {
     private static final ResourceLocation gui = new ResourceLocation("mca:textures/gui.png");
@@ -31,9 +32,60 @@ public class RenderVillagerMCA<T extends EntityVillagerMCA> extends RenderBiped<
             GlStateManager.scale(scaleForAge, scaleForAge, scaleForAge);
         }
 
+        float horizontal = villager.getTraits().getHorizontalScaleFactor() * villager.getGenetics().getHorizontalScaleFactor();
+        float vertical = villager.getTraits().getVerticalScaleFactor() * villager.getGenetics().getVerticalScaleFactor();
+        if (horizontal != 1.0F || vertical != 1.0F) {
+            GlStateManager.scale(horizontal, vertical, horizontal);
+        }
+
         if (villager.isRiding()) {
             GlStateManager.translate(0, 0.5, 0);
         }
+    }
+
+    @Override
+    public void doRender(EntityVillagerMCA villager, double x, double y, double z, float entityYaw, float partialTicks) {
+        int animation = villager.getInteractionAnimation();
+        int animationTicks = villager.getInteractionAnimationTicks();
+        if (animation == 0 || animationTicks <= 0) {
+            super.doRender(villager, x, y, z, entityYaw, partialTicks);
+            return;
+        }
+
+        float progress = 1.0F - (animationTicks - partialTicks) / 30.0F;
+        progress = MathHelper.clamp(progress, 0.0F, 1.0F);
+        float wave = MathHelper.sin(progress * (float) Math.PI);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, z);
+        switch (animation) {
+            case EntityVillagerMCA.ANIMATION_NOD:
+                GlStateManager.rotate(-wave * 18.0F, 1.0F, 0.0F, 0.0F);
+                break;
+            case EntityVillagerMCA.ANIMATION_SHAKE:
+                GlStateManager.rotate(wave * 16.0F * MathHelper.sin(progress * 14.0F), 0.0F, 1.0F, 0.0F);
+                break;
+            case EntityVillagerMCA.ANIMATION_HUG:
+                GlStateManager.translate(0.0F, wave * 0.06F, 0.0F);
+                GlStateManager.scale(1.0F + wave * 0.04F, 1.0F + wave * 0.04F, 1.0F + wave * 0.04F);
+                break;
+            case EntityVillagerMCA.ANIMATION_KISS:
+                GlStateManager.translate(0.0F, wave * 0.05F, 0.0F);
+                GlStateManager.rotate(wave * 10.0F, 1.0F, 0.0F, 0.0F);
+                GlStateManager.scale(1.0F + wave * 0.03F, 1.0F, 1.0F + wave * 0.03F);
+                break;
+            case EntityVillagerMCA.ANIMATION_CHEER:
+                GlStateManager.translate(0.0F, Math.abs(MathHelper.sin(progress * (float) Math.PI * 3.0F)) * 0.15F, 0.0F);
+                break;
+            case EntityVillagerMCA.ANIMATION_GIFT:
+                GlStateManager.translate(0.0F, wave * 0.04F, 0.0F);
+                GlStateManager.scale(1.0F + wave * 0.05F, 1.0F, 1.0F + wave * 0.05F);
+                break;
+            default:
+                break;
+        }
+        GlStateManager.translate(-x, -y, -z);
+        super.doRender(villager, x, y, z, entityYaw, partialTicks);
+        GlStateManager.popMatrix();
     }
 
     @Override
@@ -91,13 +143,7 @@ public class RenderVillagerMCA<T extends EntityVillagerMCA> extends RenderBiped<
 
     @Override
     protected ResourceLocation getEntityTexture(EntityVillagerMCA villager) {
-        if (villager.get(EntityVillagerMCA.IS_INFECTED)) {
-            return ZombieVillagerMCATextureCache.getZombieTexture(
-                    villager.get(EntityVillagerMCA.TEXTURE),
-                    EnumGender.byId(villager.get(EntityVillagerMCA.GENDER)),
-                    villager.getTextureResourceLocation());
-        }
-        return villager.getTextureResourceLocation();
+        return GeneticVillagerTextureCache.getTexture(villager);
     }
 
     @Override

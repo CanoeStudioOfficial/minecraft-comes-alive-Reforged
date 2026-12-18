@@ -9,6 +9,7 @@ import mca.core.forge.ServerProxy;
 import mca.core.minecraft.ItemsMCA;
 import mca.core.minecraft.ProfessionsMCA;
 import mca.compat.RaidsBackportCompat;
+import mca.compat.RetroFutureCompat;
 import mca.entity.EntityBanditMCA;
 import mca.entity.EntityCribMCA;
 import mca.entity.EntityFishingBobberMCA;
@@ -35,7 +36,7 @@ import net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import org.apache.logging.log4j.Logger;
 
-@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, guiFactory = "mca.client.MCAGuiFactory", dependencies = "after:raids;required-after:retrofuturecore;required-after:retrofuturetrailsandtales;required-after:retrofuturenetherupdate;required-after:retrofuturethewildupdate;required-after:retrofuturelushcave")
+@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, guiFactory = "mca.client.MCAGuiFactory", dependencies = "after:raids;required-after:retrofuturecore;required-after:retrofuturevillageandpillage;required-after:retrofuturetrailsandtales;required-after:retrofuturenetherupdate;required-after:retrofuturethewildupdate;required-after:retrofuturelushcave")
 public class MCA {
     public static final String MODID = Tags.MOD_ID;
 
@@ -74,6 +75,7 @@ public class MCA {
     public void preInit(FMLPreInitializationEvent event) {
         instance = this;
         logger = event.getModLog();
+        mca.advancement.MCACriterionTriggers.register();
         proxy.registerEntityRenderers();
         localizer = new Localizer();
         config = new Config(event);
@@ -84,6 +86,7 @@ public class MCA {
             }
         };
         MinecraftForge.EVENT_BUS.register(new EventHooks());
+        MinecraftForge.EVENT_BUS.register(new mca.advancement.SmeltAdvancementTracker());
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
         NetMCA.registerMessages();
         GameRegistry.registerTileEntity(TileTombstone.class, "tombstone");
@@ -100,6 +103,7 @@ public class MCA {
         EntityRegistry.registerModEntity(new ResourceLocation(MODID, "ZombieVillagerMCA"), EntityZombieVillagerMCA.class, EntityZombieVillagerMCA.class.getSimpleName(), 1123, this, 50, 2, true);
         EntityRegistry.registerModEntity(new ResourceLocation(MODID, "crib"), EntityCribMCA.class, "crib", 1124, this, 64, 1, false);
         EntityRegistry.registerModEntity(new ResourceLocation(MODID, "fishing_bobber"), EntityFishingBobberMCA.class, "fishing_bobber", 1125, this, 64, 5, true);
+        EntityRegistry.registerModEntity(new ResourceLocation(MODID, "ancient_cultist"), mca.entity.EntityAncientCultist.class, "ancient_cultist", 1126, this, 50, 2, true);
 
         proxy.registerModelMeshers();
         ItemsMCA.assignCreativeTabs();
@@ -109,6 +113,8 @@ public class MCA {
     public void postInit(FMLPostInitializationEvent event) {
         API.init();
         RaidsBackportCompat.postInit();
+        RetroFutureCompat.postInit();
+        mca.dialogue.Dialogues.getInstance();
     }
 
     @EventHandler

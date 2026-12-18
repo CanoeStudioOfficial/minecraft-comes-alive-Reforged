@@ -9,8 +9,10 @@ import mca.core.MCA;
 import mca.core.forge.NetMCA;
 import mca.core.minecraft.ItemsMCA;
 import mca.core.minecraft.ProfessionsMCA;
+import mca.compat.RetroFutureCompat;
 import mca.compat.TConstructCompat;
 import mca.entity.ai.*;
+import mca.entity.ai.relationship.RelationshipState;
 import mca.entity.ai.pathfinding.PathNavigateGroundMCA;
 import mca.entity.data.ParentData;
 import mca.entity.data.PlayerHistory;
@@ -31,6 +33,9 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IRangedAttackMob;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.*;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityHorse;
@@ -106,6 +111,16 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     public static final DataParameter<BlockPos> HANGOUT_POS = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BLOCK_POS);
     public static final DataParameter<Boolean> SLEEPING = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BOOLEAN);
     public static final DataParameter<Boolean> SIRBEN = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BOOLEAN);
+    public static final DataParameter<Integer> MOOD = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.VARINT);
+    public static final DataParameter<String> PERSONALITY = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.STRING);
+    public static final DataParameter<NBTTagCompound> TRAITS = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.COMPOUND_TAG);
+    public static final DataParameter<NBTTagCompound> GENETICS = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.COMPOUND_TAG);
+    public static final DataParameter<Boolean> WIDOWED = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BOOLEAN);
+    public static final DataParameter<Integer> VILLAGE_ID = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.VARINT);
+    public static final DataParameter<Integer> APPEARANCE_STYLE = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.VARINT);
+
+    private static final UUID TRAIT_SPEED_MODIFIER = UUID.fromString("e1f6c8e2-3c4d-4d5e-9a1b-7f2a6c3d8b01");
+    private static final UUID TRAIT_DAMAGE_MODIFIER = UUID.fromString("e1f6c8e2-3c4d-4d5e-9a1b-7f2a6c3d8b02");
 
     private static final Predicate<EntityVillagerMCA> BANDIT_TARGET_SELECTOR = (v) -> v.getProfessionForge() != ProfessionsMCA.bandit && v.getProfessionForge() != ProfessionsMCA.child;
     private static final Predicate<EntityLivingBase> VILLAGER_THREAT_SELECTOR = (target) -> target instanceof EntityMob
@@ -126,6 +141,21 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     private ItemStack defaultMainHandStack = ItemStack.EMPTY;
     private VillagerRegistry.VillagerProfession defaultMainHandProfession;
     private VillagerRegistry.VillagerCareer defaultMainHandCareer;
+
+    @Nullable
+    private BlockPos mourningSite;
+    private boolean mourningAmbient;
+    private long mourningRetryAt;
+    private ItemStack mourningPreviousHand = ItemStack.EMPTY;
+    private ItemStack mourningFlower = ItemStack.EMPTY;
+    private long lastAmbientMourning = Long.MIN_VALUE;
+    private UUID lastHitByPlayer;
+    private long lastHitByPlayerTime;
+
+    private final LongTermMemory longTermMemory = new LongTermMemory(this);
+    private final Traits traits = new Traits(this);
+    private final Genetics genetics = new Genetics(this);
+    private final Pregnancy pregnancy = new Pregnancy(this);
 
     public float renderOffsetX;
     public float renderOffsetY;
@@ -159,6 +189,18 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
             setProfession(profession.isPresent() ? profession.get() : ProfessionsMCA.randomProfession());
             setVanillaCareer(getProfessionForge().getRandomCareer(worldIn.rand));
             set(TEXTURE, API.getRandomSkin(this));
+            set(MOOD, randomMoodValue());
+            boolean child = profession.isPresent() && profession.get() == ProfessionsMCA.child;
+            set(PERSONALITY, Personality.getRandom(worldIn.rand, child).getId());
+            if (child) {
+                set(TRAITS, new NBTTagCompound());
+            } else {
+                this.traits.randomize();
+                if (!profession.isPresent() && this.traits.hasTrait(Traits.SIRBEN)) {
+                    setProfession(ProfessionsMCA.cultist);
+                    setVanillaCareer(0);
+                }
+            }
 
             refreshSpecialAI();
         }
@@ -196,6 +238,13 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         this.dataManager.register(HANGOUT_POS, BlockPos.ORIGIN);
         this.dataManager.register(SLEEPING, false);
         this.dataManager.register(SIRBEN, false);
+        this.dataManager.register(MOOD, 0);
+        this.dataManager.register(PERSONALITY, Personality.UNASSIGNED.getId());
+        this.dataManager.register(TRAITS, new NBTTagCompound());
+        this.dataManager.register(GENETICS, new NBTTagCompound());
+        this.dataManager.register(WIDOWED, false);
+        this.dataManager.register(VILLAGE_ID, 0);
+        this.dataManager.register(APPEARANCE_STYLE, 0);
         this.setSilent(false);
     }
 
@@ -253,6 +302,9 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         set(SPOUSE_UUID, Optional.of(spouseUUID));
         set(SPOUSE_NAME, nbt.getString("spouseName"));
         set(IS_PROCREATING, nbt.getBoolean("isProcreating"));
+        set(WIDOWED, nbt.getBoolean("widowed"));
+        set(VILLAGE_ID, nbt.getInteger("villageId"));
+        set(APPEARANCE_STYLE, nbt.getInteger("appearanceStyle"));
         set(LAST_PROCREATION, nbt.getInteger("lastProcreation"));
         set(IS_INFECTED, nbt.getBoolean("infected"));
         set(AGE_STATE, nbt.getInteger("ageState"));
@@ -266,17 +318,58 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         set(WORKPLACE_POS, new BlockPos(nbt.getInteger("workplaceX"), nbt.getInteger("workplaceY"), nbt.getInteger("workplaceZ")));
         set(SLEEPING, nbt.getBoolean("sleeping"));
         set(SIRBEN, nbt.getBoolean("sirben"));
+        if (nbt.getBoolean("hasMourningSite")) {
+            this.mourningSite = new BlockPos(nbt.getInteger("mourningSiteX"), nbt.getInteger("mourningSiteY"), nbt.getInteger("mourningSiteZ"));
+        } else {
+            this.mourningSite = null;
+        }
+        this.mourningAmbient = nbt.getBoolean("mourningAmbient");
+        this.mourningRetryAt = nbt.getLong("mourningRetryAt");
+        this.lastAmbientMourning = nbt.hasKey("lastAmbientMourning") ? nbt.getLong("lastAmbientMourning") : Long.MIN_VALUE;
+        this.mourningPreviousHand = nbt.hasKey("mourningPreviousHand", 10)
+                ? new ItemStack(nbt.getCompoundTag("mourningPreviousHand")) : ItemStack.EMPTY;
+        this.mourningFlower = nbt.hasKey("mourningFlower", 10)
+                ? new ItemStack(nbt.getCompoundTag("mourningFlower")) : ItemStack.EMPTY;
         inventory.readInventoryFromNBT(nbt.getTagList("inventory", 10));
 
         // Vanilla Age doesn't apply from the superclass call. Causes children to revert to the starting age on world reload.
         this.startingAge = nbt.hasKey("startingAge") ? nbt.getInteger("startingAge") : getDefaultStartingAge(nbt.getInteger("Age"));
         setIfDataReady(STARTING_AGE, this.startingAge);
         setGrowingAge(nbt.getInteger("Age"));
+        if (nbt.hasKey("mood")) {
+            set(MOOD, MoodGroup.clampMood(nbt.getInteger("mood")));
+        } else {
+            set(MOOD, randomMoodValue());
+        }
+        Personality personality = Personality.getById(nbt.getString("personality"));
+        if (personality == Personality.UNASSIGNED || !personality.isValidFor(isChild())) {
+            personality = Personality.getRandom(this.rand, isChild());
+        }
+        set(PERSONALITY, personality.getId());
+        if (nbt.hasKey("traits", 10)) {
+            set(TRAITS, nbt.getCompoundTag("traits").copy());
+        } else {
+            set(TRAITS, new NBTTagCompound());
+            this.traits.randomize();
+        }
+        this.longTermMemory.readFromNbt(nbt);
+        if (this.traits.hasTrait(Traits.SIRBEN)) {
+            set(SIRBEN, true);
+        }
+        if (nbt.hasKey("genetics", 10)) {
+            set(GENETICS, nbt.getCompoundTag("genetics").copy());
+        } else {
+            set(GENETICS, new NBTTagCompound());
+            if (world != null && !world.isRemote) {
+                this.genetics.randomize();
+            }
+        }
 
         this.home = new BlockPos(nbt.getDouble("homePositionX"), nbt.getDouble("homePositionY"), nbt.getDouble("homePositionZ"));
         this.playerToFollowUUID = nbt.getUniqueId("playerToFollowUUID");
         this.babyAge = nbt.getInteger("babyAge");
         set(BABY_AGE, nbt.hasKey("babyAgeSeconds") ? nbt.getInteger("babyAgeSeconds") : this.babyAge * 60);
+        this.pregnancy.readFromNbt(nbt);
 
         restoreLoadedTransientState();
         // EntityLiving creates the initial task list before MCA profession data is
@@ -284,6 +377,10 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         // so the first server tick cannot use the wrong AI profile.
         if (world != null && !world.isRemote) {
             refreshLoadedAI();
+        }
+        applyTraitAttributeModifiers();
+        if (world != null) {
+            updateAgeStateAndDimensions();
         }
     }
 
@@ -306,6 +403,9 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         nbt.setUniqueId("spouseUUID", get(SPOUSE_UUID).or(Constants.ZERO_UUID));
         nbt.setString("spouseName", get(SPOUSE_NAME));
         nbt.setBoolean("isProcreating", get(IS_PROCREATING));
+        nbt.setBoolean("widowed", get(WIDOWED));
+        nbt.setInteger("villageId", get(VILLAGE_ID));
+        nbt.setInteger("appearanceStyle", get(APPEARANCE_STYLE));
         nbt.setInteger("lastProcreation", get(LAST_PROCREATION));
         nbt.setBoolean("infected", get(IS_INFECTED));
         nbt.setInteger("ageState", get(AGE_STATE));
@@ -315,6 +415,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         nbt.setTag("inventory", inventory.writeInventoryToNBT());
         nbt.setInteger("babyAge", get(BABY_AGE) / 60);
         nbt.setInteger("babyAgeSeconds", get(BABY_AGE));
+        this.pregnancy.writeToNbt(nbt);
         nbt.setTag("parents", get(PARENTS));
         nbt.setInteger("bedX", get(BED_POS).getX());
         nbt.setInteger("bedY", get(BED_POS).getY());
@@ -327,6 +428,26 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         nbt.setInteger("hangoutZ", get(HANGOUT_POS).getZ());
         nbt.setBoolean("sleeping", get(SLEEPING));
         nbt.setBoolean("sirben", get(SIRBEN));
+        nbt.setInteger("mood", getMoodValue());
+        nbt.setString("personality", getPersonality().getId());
+        nbt.setTag("traits", get(TRAITS).copy());
+        nbt.setTag("genetics", get(GENETICS).copy());
+        this.longTermMemory.writeToNbt(nbt);
+        nbt.setBoolean("hasMourningSite", this.mourningSite != null);
+        if (this.mourningSite != null) {
+            nbt.setInteger("mourningSiteX", this.mourningSite.getX());
+            nbt.setInteger("mourningSiteY", this.mourningSite.getY());
+            nbt.setInteger("mourningSiteZ", this.mourningSite.getZ());
+        }
+        nbt.setBoolean("mourningAmbient", this.mourningAmbient);
+        nbt.setLong("mourningRetryAt", this.mourningRetryAt);
+        nbt.setLong("lastAmbientMourning", this.lastAmbientMourning);
+        if (!this.mourningPreviousHand.isEmpty()) {
+            nbt.setTag("mourningPreviousHand", this.mourningPreviousHand.writeToNBT(new NBTTagCompound()));
+        }
+        if (!this.mourningFlower.isEmpty()) {
+            nbt.setTag("mourningFlower", this.mourningFlower.writeToNBT(new NBTTagCompound()));
+        }
     }
 
     @Override
@@ -337,10 +458,60 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         }
         super.damageEntity(damageSource, damageAmount);
 
+        Entity attacker = damageSource.getTrueSource();
+        if (world != null && attacker instanceof EntityPlayer) {
+            lastHitByPlayer = attacker.getUniqueID();
+            lastHitByPlayerTime = world.getTotalWorldTime();
+        }
+
         // Check for infection to apply. Does not affect guards.
         if (MCA.getConfig().enableInfection && getProfessionForge() != ProfessionsMCA.guard && damageSource.getImmediateSource() instanceof EntityZombie && getRNG().nextFloat() < MCA.getConfig().infectionChance / 100) {
             set(IS_INFECTED, true);
         }
+    }
+
+    public static final int ANIMATION_NOD = 1;
+    public static final int ANIMATION_SHAKE = 2;
+    public static final int ANIMATION_HUG = 3;
+    public static final int ANIMATION_KISS = 4;
+    public static final int ANIMATION_CHEER = 5;
+    public static final int ANIMATION_GIFT = 6;
+
+    private int interactionAnimation;
+    private int interactionAnimationTicks;
+
+    /** 播放交互动画（点头、摇头、拥抱、亲吻、欢呼、赠礼），通过实体状态包同步客户端。 */
+    public void playInteractionAnimation(int animation) {
+        if (animation < 1 || animation > 6) {
+            return;
+        }
+        if (!world.isRemote) {
+            world.setEntityState(this, (byte) (80 + animation));
+        } else {
+            setClientInteractionAnimation(animation);
+        }
+    }
+
+    private void setClientInteractionAnimation(int animation) {
+        this.interactionAnimation = animation;
+        this.interactionAnimationTicks = 30;
+    }
+
+    @Override
+    public void handleStatusUpdate(byte id) {
+        if (id >= 81 && id <= 86) {
+            setClientInteractionAnimation(id - 80);
+        } else {
+            super.handleStatusUpdate(id);
+        }
+    }
+
+    public int getInteractionAnimation() {
+        return interactionAnimation;
+    }
+
+    public int getInteractionAnimationTicks() {
+        return interactionAnimationTicks;
     }
 
     @Override
@@ -348,6 +519,13 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         super.onUpdate();
         updateSwinging();
         updateSleeping();
+
+        if (world.isRemote && interactionAnimationTicks > 0) {
+            interactionAnimationTicks--;
+            if (interactionAnimationTicks == 0) {
+                interactionAnimation = 0;
+            }
+        }
 
         if (!world.isRemote && this.ticksExisted == 1 && home.equals(BlockPos.ORIGIN)) {
             forcePositionAsHome();
@@ -364,10 +542,22 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                     ? mca.core.minecraft.SoundsMCA.sirben_female : mca.core.minecraft.SoundsMCA.sirben_male;
             this.world.playSound(null, this.posX, this.posY, this.posZ, sirbenSound, this.getSoundCategory(), this.getSoundVolume(), this.getSoundPitch());
         }
+        // 村庄环境声：村民在所属村庄内偶尔播放轻量环境音
+        if (!this.world.isRemote && this.ticksExisted % 200 == 0 && getVillageId() > 0 && this.rand.nextInt(100) < 3) {
+            this.world.playSound(null, this.posX, this.posY, this.posZ,
+                    mca.core.minecraft.SoundsMCA.ambient_village, SoundCategory.NEUTRAL, 0.4F, 0.9F + this.rand.nextFloat() * 0.2F);
+        }
     }
 
     @Override
     protected SoundEvent getAmbientSound() {
+        if (world == null || get(IS_INFECTED)) {
+            return null;
+        }
+        Mood mood = getMood();
+        if (mood.getSoundInterval() > 0 && this.ticksExisted % mood.getSoundInterval() == 0) {
+            return EnumGender.byId(get(GENDER)) == EnumGender.FEMALE ? mood.getSoundFemale() : mood.getSoundMale();
+        }
         return null;
     }
 
@@ -402,6 +592,45 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
             }
 
             inventory.dropAllItems();
+            mca.entity.data.FamilyTree.get(world).markDeceased(this);
+            String deathMessage = "";
+            try {
+                ITextComponent deathComponent = getCombatTracker().getDeathMessage();
+                if (deathComponent != null) {
+                    deathMessage = deathComponent.getUnformattedComponentText();
+                }
+            } catch (RuntimeException ignored) {
+            }
+            mca.village.VillageManager.get(world).recordDeath(this, deathMessage);
+            mca.village.VillageManager.get(world).onVillagerDeath(this);
+
+            // 高版本 villager_fate 进度触发器。
+            Entity trueSource = cause == null ? null : cause.getTrueSource();
+            mca.village.VillageManager villageManager = mca.village.VillageManager.get(world);
+            mca.village.Village deathVillage = villageManager.getVillage(getVillageId());
+            if (deathVillage == null) {
+                deathVillage = villageManager.findNearestVillage(getPosition(), 64);
+            }
+            if (trueSource instanceof EntityPlayer) {
+                EntityPlayer killer = (EntityPlayer) trueSource;
+                mca.village.Rank rank = deathVillage == null
+                        ? mca.village.Rank.OUTLAW : mca.village.VillageTasks.getRank(deathVillage, killer);
+                mca.advancement.MCACriterionTriggers.triggerVillagerFate(killer,
+                        mca.advancement.MCACriterionTriggers.villagerCause(this), rank);
+                mca.advancement.MCACriterionTriggers.triggerVillagerFate(killer, "minecraft:villager", rank);
+            } else if (trueSource != null) {
+                String entityId = net.minecraft.entity.EntityList.getEntityString(trueSource);
+                if (entityId == null) {
+                    entityId = trueSource.getClass().getSimpleName();
+                }
+                for (EntityPlayer nearby : world.playerEntities) {
+                    if (nearby.getDistance(this) <= 64.0F) {
+                        mca.village.Rank rank = deathVillage == null
+                                ? mca.village.Rank.OUTLAW : mca.village.VillageTasks.getRank(deathVillage, nearby);
+                        mca.advancement.MCACriterionTriggers.triggerVillagerFate(nearby, entityId, rank);
+                    }
+                }
+            }
 
             if (isMarried()) {
                 UUID spouseUUID = get(SPOUSE_UUID).or(Constants.ZERO_UUID);
@@ -410,9 +639,9 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
 
                 // Notify spouse of the death
                 if (spouse.isPresent()) {
-                    spouse.get().endMarriage();
+                    spouse.get().widow();
                 } else if (playerSaveData != null) {
-                    playerSaveData.endMarriage();
+                    playerSaveData.widow();
                     EntityPlayer player = world.getPlayerEntityByUUID(spouseUUID);
                     if (player != null) {
                         player.sendMessage(new TextComponentString(Constants.Color.RED + MCA.getLocalizer().localize("notify.spousedied", get(VILLAGER_NAME), causeName)));
@@ -429,7 +658,26 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                         player.sendMessage(new TextComponentString(Constants.Color.RED + MCA.getLocalizer().localize("notify.childdied", get(VILLAGER_NAME), causeName)));
                     });
 
-            SavedVillagers.get(world).save(this);
+            EntityVillagerMCA loadedSpouse = null;
+            if (isMarried()) {
+                UUID spouseUUID = get(SPOUSE_UUID).or(Constants.ZERO_UUID);
+                Optional<EntityVillagerMCA> spouse = Util.getEntityByUUID(world, spouseUUID, EntityVillagerMCA.class);
+                if (spouse.isPresent()) {
+                    loadedSpouse = spouse.get();
+                }
+            }
+
+            BlockPos burialSite = null;
+            if (MCA.getConfig().enableGraveyardBurial) {
+                burialSite = mca.entity.data.GraveyardManager.bury(world, this);
+            }
+            if (burialSite != null) {
+                // Buried in a gravestone; the remains can be revived from the grave instead.
+            } else {
+                SavedVillagers.get(world).save(this);
+            }
+
+            Mourning.onTragedy(this, cause, burialSite, loadedSpouse);
         }
     }
 
@@ -489,7 +737,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
 
     @Override
     public void swingArm(EnumHand hand) {
-        if (!TConstructCompat.isCrossbow(getHeldItemMainhand())) {
+        if (!TConstructCompat.isCrossbow(getHeldItemMainhand()) && !RetroFutureCompat.isCrossbow(getHeldItemMainhand())) {
             this.setActiveHand(EnumHand.MAIN_HAND);
         }
         super.swingArm(EnumHand.MAIN_HAND);
@@ -517,7 +765,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     @Override
     public void attackEntityWithRangedAttack(EntityLivingBase target, float distanceFactor) {
         ItemStack heldItem = getHeldItemMainhand();
-        if (TConstructCompat.shootCrossbow(this, heldItem, target)) {
+        if (TConstructCompat.shootCrossbow(this, heldItem, target) || RetroFutureCompat.shootCrossbow(this, heldItem, target)) {
             setChargingRangedWeapon(false);
             return;
         }
@@ -590,7 +838,10 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
 
     private ItemStack createDefaultMainHandStack(VillagerRegistry.VillagerProfession profession, VillagerRegistry.VillagerCareer career) {
         if (profession == ProfessionsMCA.bandit && ProfessionsMCA.isBanditPillagerCareer(career)) {
-            ItemStack crossbow = TConstructCompat.getPillagerCrossbow(this);
+            ItemStack crossbow = RetroFutureCompat.getPillagerCrossbow(this);
+            if (crossbow.isEmpty()) {
+                crossbow = TConstructCompat.getPillagerCrossbow(this);
+            }
             if (!crossbow.isEmpty()) {
                 return crossbow;
             }
@@ -607,6 +858,10 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
 
     @Override
     public void setGrowingAge(int age) {
+        if (this.traits != null && this.traits.hasTrait(Traits.NO_AGING)
+                && getGrowingAge() < 0 && age > getGrowingAge()) {
+            return;
+        }
         if (age < 0 && this.startingAge >= 0) {
             this.startingAge = age;
             setIfDataReady(STARTING_AGE, this.startingAge);
@@ -654,7 +909,9 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         set(SPOUSE_NAME, "");
         set(SPOUSE_UUID, Optional.of(Constants.ZERO_UUID));
         set(MARRIAGE_STATE, EnumMarriageState.NOT_MARRIED.getId());
-        set(HAS_BABY, false);
+        set(WIDOWED, false);
+        set(VILLAGE_ID, 0);
+        this.pregnancy.setPregnant(false);
     }
 
     public VillagerRegistry.VillagerCareer getVanillaCareer() {
@@ -668,8 +925,19 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     private void setSizeForAge() {
         EnumAgeState age = getCurrentAgeState();
         float delta = getAgeProgressDelta();
-        this.setSize(MCAVillagerDimensions.getCollisionWidth(age, delta), MCAVillagerDimensions.getCollisionHeight(age, delta));
+        float horizontal = traits.getHorizontalScaleFactor() * genetics.getHorizontalScaleFactor();
+        float vertical = traits.getVerticalScaleFactor() * genetics.getVerticalScaleFactor();
+        this.setSize(MCAVillagerDimensions.getCollisionWidth(age, delta) * horizontal,
+                MCAVillagerDimensions.getCollisionHeight(age, delta) * vertical);
         this.setScale(1.0F); // trigger rebuild of the bounding box
+    }
+
+    @Override
+    public void onStruckByLightning(EntityLightningBolt lightningBolt) {
+        super.onStruckByLightning(lightningBolt);
+        if (world != null && !world.isRemote) {
+            traits.addTrait(Traits.ELECTRIFIED);
+        }
     }
 
     public float getRenderScaleForAge() {
@@ -678,6 +946,20 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
 
     public EnumAgeState getCurrentAgeStateForMCA() {
         return getCurrentAgeState();
+    }
+
+    /**
+     * 高版本风格：判断村民最近是否被指定玩家攻击（用于对话道歉约束）。
+     */
+    public boolean isHitBy(EntityPlayer player) {
+        return player != null && lastHitByPlayer != null
+                && lastHitByPlayer.equals(player.getUniqueID())
+                && world != null && world.getTotalWorldTime() - lastHitByPlayerTime < 2400L;
+    }
+
+    public void clearHitBy() {
+        lastHitByPlayer = null;
+        lastHitByPlayerTime = 0L;
     }
 
     public int getStartingAgeForMCA() {
@@ -701,8 +983,18 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         }
 
         EnumAgeState target = EnumAgeState.byCurrentAge(getTrackedStartingAge(), growthAmount);
-        if (serverSide && get(AGE_STATE) != target.getId()) {
+        EnumAgeState previous = EnumAgeState.byId(get(AGE_STATE));
+        if (serverSide && previous != target) {
             set(AGE_STATE, target.getId());
+            if (this.world != null && !this.world.isRemote
+                    && (target == EnumAgeState.CHILD || target == EnumAgeState.ADULT)
+                    && previous != EnumAgeState.UNASSIGNED && previous.ordinal() < target.ordinal()) {
+                for (Entity parent : ParentData.fromNBT(get(PARENTS)).getParentEntities(this.world)) {
+                    if (parent instanceof EntityPlayer) {
+                        mca.advancement.MCACriterionTriggers.triggerChildAgeState((EntityPlayer) parent, target.name());
+                    }
+                }
+            }
         }
 
         if (this.world != null && !isSleeping()) {
@@ -882,22 +1174,134 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         set(LAST_PROCREATION, (int) worldTime);
     }
 
+    public boolean canMarryVillager() {
+        return !isChild() && !isMarried() && !isEngaged() && !isPromised() && !get(IS_INFECTED);
+    }
+
+    public boolean canBeAttractedToVillager(EntityVillagerMCA other) {
+        if (other == null || other == this || !canMarryVillager() || !other.canMarryVillager()) {
+            return false;
+        }
+        EnumGender own = EnumGender.byId(get(GENDER));
+        EnumGender theirs = EnumGender.byId(other.get(GENDER));
+        return own != EnumGender.UNASSIGNED && theirs != EnumGender.UNASSIGNED && own != theirs;
+    }
+
+    public void marryVillager(EntityVillagerMCA other) {
+        if (other == null || other == this) {
+            return;
+        }
+        set(SPOUSE_UUID, Optional.of(other.getUniqueID()));
+        set(SPOUSE_NAME, other.get(EntityVillagerMCA.VILLAGER_NAME));
+        set(MARRIAGE_STATE, EnumMarriageState.MARRIED.getId());
+        set(WIDOWED, false);
+        if (world != null && !world.isRemote) {
+            mca.entity.data.FamilyTree tree = mca.entity.data.FamilyTree.get(world);
+            mca.entity.data.FamilyTreeNode node = tree.getOrCreate(this);
+            tree.linkPartner(world, node, other.getUniqueID(), other.get(EntityVillagerMCA.VILLAGER_NAME),
+                    RelationshipState.MARRIED_TO_VILLAGER);
+            mca.entity.data.FamilyTreeNode otherNode = tree.getOrCreate(other);
+            tree.linkPartner(world, otherNode, getUniqueID(), get(EntityVillagerMCA.VILLAGER_NAME),
+                    RelationshipState.MARRIED_TO_VILLAGER);
+        }
+    }
+
     public void marry(EntityPlayer player) {
         set(SPOUSE_UUID, Optional.of(player.getUniqueID()));
         set(SPOUSE_NAME, player.getName());
         set(MARRIAGE_STATE, EnumMarriageState.MARRIED.getId());
+        set(WIDOWED, false);
+        syncFamilyPartner(player, RelationshipState.MARRIED_TO_PLAYER);
+        if (world != null && !world.isRemote && player != null) {
+            mca.village.VillageManager.get(world).recordMarriage(this, player.getName());
+            mca.advancement.MCACriterionTriggers.triggerGenericEvent(player, "marriage");
+        }
     }
 
     public void engage(EntityPlayer player) {
         set(SPOUSE_UUID, Optional.of(player.getUniqueID()));
         set(SPOUSE_NAME, player.getName());
         set(MARRIAGE_STATE, EnumMarriageState.ENGAGED.getId());
+        set(WIDOWED, false);
+        syncFamilyPartner(player, RelationshipState.ENGAGED);
     }
 
     public void endMarriage() {
+        UUID formerPartner = get(SPOUSE_UUID).or(Constants.ZERO_UUID);
         set(SPOUSE_UUID, Optional.of(Constants.ZERO_UUID));
         set(SPOUSE_NAME, "");
         set(MARRIAGE_STATE, EnumMarriageState.NOT_MARRIED.getId());
+        set(WIDOWED, false);
+        if (world != null && !world.isRemote && mca.entity.data.FamilyTreeNode.isValid(formerPartner)) {
+            mca.entity.data.FamilyTree.get(world).clearPartnership(getUniqueID(), formerPartner);
+        }
+    }
+
+    private void syncFamilyPartner(EntityPlayer player, RelationshipState state) {
+        if (world == null || world.isRemote || player == null) {
+            return;
+        }
+        mca.entity.data.FamilyTree tree = mca.entity.data.FamilyTree.get(world);
+        mca.entity.data.FamilyTreeNode node = tree.getOrCreate(this);
+        tree.linkPartner(world, node, player.getUniqueID(), player.getName(), state);
+    }
+
+    public void widow() {
+        set(SPOUSE_UUID, Optional.of(Constants.ZERO_UUID));
+        set(SPOUSE_NAME, "");
+        set(MARRIAGE_STATE, EnumMarriageState.NOT_MARRIED.getId());
+        set(WIDOWED, true);
+    }
+
+    public boolean isWidowed() {
+        return get(WIDOWED);
+    }
+
+    public int getVillageId() {
+        return get(VILLAGE_ID);
+    }
+
+    public void setVillageId(int villageId) {
+        set(VILLAGE_ID, villageId);
+    }
+
+    public void setVillageHome(BlockPos home) {
+        if (home == null) {
+            return;
+        }
+        this.home = home;
+        this.setHomePosAndDistance(home, 64);
+    }
+
+    public RelationshipState getRelationshipState() {
+        if (get(WIDOWED)) {
+            return RelationshipState.WIDOW;
+        }
+        EnumMarriageState state = EnumMarriageState.byId(get(MARRIAGE_STATE));
+        if (state == EnumMarriageState.PROMISED) {
+            return RelationshipState.PROMISED;
+        }
+        if (state == EnumMarriageState.ENGAGED) {
+            return RelationshipState.ENGAGED;
+        }
+        if (state == EnumMarriageState.MARRIED) {
+            UUID spouseUUID = get(SPOUSE_UUID).or(Constants.ZERO_UUID);
+            if (Constants.ZERO_UUID.equals(spouseUUID)) {
+                return RelationshipState.SINGLE;
+            }
+            if (world == null) {
+                return RelationshipState.MARRIED_TO_PLAYER;
+            }
+            if (world.getPlayerEntityByUUID(spouseUUID) != null) {
+                return RelationshipState.MARRIED_TO_PLAYER;
+            }
+            if (world.isRemote) {
+                return RelationshipState.MARRIED_TO_PLAYER;
+            }
+            return PlayerSaveData.getExisting(world, spouseUUID) != null
+                    ? RelationshipState.MARRIED_TO_PLAYER : RelationshipState.MARRIED_TO_VILLAGER;
+        }
+        return RelationshipState.SINGLE;
     }
 
     public boolean isPromised() {
@@ -913,6 +1317,8 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         set(SPOUSE_UUID, Optional.of(player.getUniqueID()));
         set(SPOUSE_NAME, player.getName());
         set(MARRIAGE_STATE, EnumMarriageState.PROMISED.getId());
+        set(WIDOWED, false);
+        syncFamilyPartner(player, RelationshipState.PROMISED);
     }
 
     public boolean isRomanticPartner(EntityPlayer player) {
@@ -935,20 +1341,40 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         int heartsBoost = button.getConstraints().contains(EnumConstraint.ADULTS) ? 15 : 5;
 
         String interactionName = button.getIdentifier().replace("gui.button.", "");
+        Personality personality = getPersonality();
 
         successChance -= button.getConstraints().contains(EnumConstraint.ADULTS) ? 0.25F : 0.0F;
         successChance += (history.getHearts() / 10.0D) * 0.025F;
 
         if (MCA.getConfig().enableDiminishingReturns) successChance -= history.getInteractionFatigue() * 0.05F;
+        if (personality == Personality.CRABBY) successChance -= 0.10F;
+        if (personality == Personality.ODD && isPersonalInteraction(interactionName)) successChance -= 0.10F;
+        if (personality == Personality.PLAYFUL && isPlayfulInteraction(interactionName)) successChance += 0.10F;
+        if (personality == Personality.UPBEAT && interactionName.equals("joke")) successChance += 0.15F;
 
         boolean succeeded = rand.nextFloat() < successChance;
         if (MCA.getConfig().enableDiminishingReturns && succeeded)
             heartsBoost -= history.getInteractionFatigue() * 0.05F;
+        if (succeeded && personality == Personality.FRIENDLY) heartsBoost += 5;
+        if (!succeeded && personality == Personality.SENSITIVE) heartsBoost *= 2;
 
+        int heartsDelta = succeeded ? heartsBoost : (heartsBoost * -1);
         history.changeInteractionFatigue(1);
-        history.changeHearts(succeeded ? heartsBoost : (heartsBoost * -1));
+        history.changeHearts(heartsDelta, "interaction");
+        modifyMoodValue(heartsDelta);
+        longTermMemory.remember("interacted." + player.getUniqueID(), 24_000L);
+        spawnParticles(succeeded ? EnumParticleTypes.VILLAGER_HAPPY : EnumParticleTypes.VILLAGER_ANGRY);
         String responseId = String.format("%s.%s", interactionName, succeeded ? "success" : "fail");
         say(Optional.of(player), responseId);
+    }
+
+    private static boolean isPlayfulInteraction(String interactionName) {
+        return interactionName.equals("joke") || interactionName.equals("flirt")
+                || interactionName.equals("hug") || interactionName.equals("kiss");
+    }
+
+    private static boolean isPersonalInteraction(String interactionName) {
+        return interactionName.equals("flirt") || interactionName.equals("hug") || interactionName.equals("kiss");
     }
 
     public void handleButtonClick(EntityPlayerMP player, String guiKey, String buttonId) {
@@ -1001,21 +1427,34 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                 break;
             case "gui.button.gift":
                 ItemStack stack = player.inventory.getStackInSlot(player.inventory.currentItem);
-                int giftValue = API.getGiftValueFromStack(stack);
+                boolean consumeGift = false;
                 if (!handleSpecialCaseGift(player, stack)) {
-                    if (stack.getItem() == Items.GOLDEN_APPLE) set(IS_INFECTED, false);
-                    else {
-                        history.changeHearts(giftValue);
-                        say(Optional.of(player), API.getResponseForGift(stack));
+                    if (stack.getItem() == Items.GOLDEN_APPLE) {
+                        set(IS_INFECTED, false);
+                        consumeGift = true;
+                    } else if (mca.entity.interaction.gifts.GiftManager.handleSpecialCultGift(this, player, stack)) {
+                        consumeGift = false;
+                    } else {
+                        mca.entity.interaction.gifts.GiftManager.Feedback feedback =
+                                mca.entity.interaction.gifts.GiftManager.evaluate(this, history, stack);
+                        if ("gift.fail".equals(feedback.getResponseKey())) {
+                            say(Optional.of(player), "gift.fail");
+                        } else {
+                            mca.entity.interaction.gifts.GiftManager.apply(this, player, history, stack, feedback);
+                            say(Optional.of(player), mca.entity.interaction.gifts.GiftDialogue.responseKey(stack, feedback));
+                        }
+                        consumeGift = feedback.shouldConsume();
                     }
                 }
-                if (giftValue > 0) {
+                if (consumeGift) {
                     player.inventory.decrStackSize(player.inventory.currentItem, 1);
                 }
                 break;
             case "gui.button.procreate":
                 if (PlayerSaveData.get(player).isBabyPresent())
                     say(Optional.of(player), "interaction.procreate.fail.hasbaby");
+                else if (getTraits().hasTrait(Traits.INFERTILE))
+                    say(Optional.of(player), "interaction.procreate.fail.infertile");
                 else if (history.getHearts() < 100) say(Optional.of(player), "interaction.procreate.fail.lowhearts");
                 else if (!mayProcreateAgain(world.getTotalWorldTime())) say(Optional.of(player), "interaction.procreate.fail.toosoon");
                 else {
@@ -1100,14 +1539,22 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                         ? spousePlayerData == null || spousePlayerData.mayProcreateAgain(world.getTotalWorldTime())
                         : spouseVillager.mayProcreateAgain(world.getTotalWorldTime());
 
+                if (getTraits().hasTrait(Traits.INFERTILE) || (spouseVillager != null && spouseVillager.getTraits().hasTrait(Traits.INFERTILE))) {
+                    say(Optional.of(player), "interaction.procreate.fail.infertile");
+                    return false;
+                }
+                if (progressor.getPregnancy().isPregnant()) {
+                    say(Optional.of(player), "interaction.procreate.fail.hasbaby");
+                    return false;
+                }
                 if (!mayProcreateAgain(world.getTotalWorldTime()) || !spouseMayProcreate) {
                     say(Optional.of(player), "interaction.procreate.fail.toosoon");
                     return false;
                 }
-                progressor.set(HAS_BABY, true);
-                progressor.set(BABY_IS_MALE, rand.nextBoolean());
-                progressor.set(BABY_AGE, 0);
-                progressor.babyAge = 0;
+                if (!progressor.getPregnancy().tryStartGestation(spouseEntity)) {
+                    say(Optional.of(player), "gift.cake.fail");
+                    return false;
+                }
                 markProcreated(world.getTotalWorldTime());
                 if (spouseVillager != null) {
                     spouseVillager.markProcreated(world.getTotalWorldTime());
@@ -1129,6 +1576,12 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
             this.rotationYawHead += 50.0F;
         }
 
+        Mood mood = getMood();
+        if (mood.getParticle() != null && mood.getParticleInterval() > 0
+                && this.ticksExisted % mood.getParticleInterval() == 0 && this.rand.nextBoolean()) {
+            spawnParticles(mood.getParticle());
+        }
+
         if (this.ticksExisted % 20 == 0) {
             onEachClientSecond();
         }
@@ -1141,6 +1594,21 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     private void onEachServerUpdate() {
         if (getProfessionForge() == ProfessionsMCA.guard && (this.ticksExisted <= 5 || this.ticksExisted % 20 == 0)) {
             removeExternalAvoidTasks();
+        }
+
+        if (this.ticksExisted == 1 && !genetics.isInitialized() && world != null && !world.isRemote) {
+            genetics.randomize();
+        }
+        if (this.ticksExisted == 1 && world != null && !world.isRemote) {
+            mca.entity.data.FamilyTree.get(world).registerLoadedVillager(this);
+            mca.village.VillageManager.get(world).registerVillager(this);
+        }
+
+        if (this.ticksExisted % 12000 == 0) {
+            // Twice a day, randomize the mood a bit.
+            int base = Math.round(getMoodValue() / 12.0F);
+            int value = this.rand.nextInt(7) - 3;
+            modifyMoodValue(value - base);
         }
 
         if (this.ticksExisted % 20 == 0) { // Every second
@@ -1160,24 +1628,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         NBTTagCompound memories = get(PLAYER_HISTORY_MAP);
         memories.getKeySet().forEach((key) -> PlayerHistory.fromNBT(this, UUID.fromString(key), memories.getCompoundTag(key)).update());
 
-        if (get(HAS_BABY)) {
-            int babyAgeSeconds = get(BABY_AGE) + 1;
-            set(BABY_AGE, babyAgeSeconds);
-            this.babyAge = babyAgeSeconds / 60;
-
-            if (babyAgeSeconds >= MCA.getConfig().babyGrowUpTime * 60) { // grow up time is in minutes and we measure age in seconds
-                EntityVillagerMCA child = new EntityVillagerMCA(world, Optional.of(ProfessionsMCA.child), Optional.of(get(BABY_IS_MALE) ? EnumGender.MALE : EnumGender.FEMALE));
-                child.set(EntityVillagerMCA.AGE_STATE, EnumAgeState.BABY.getId());
-                child.setStartingAge(MCA.getConfig().childGrowUpTime * 60 * 20 * -1);
-                child.setPosition(this.posX, this.posY, this.posZ);
-                child.set(EntityVillagerMCA.PARENTS, ParentData.create(this.getUniqueID(), this.get(SPOUSE_UUID).get(), this.get(VILLAGER_NAME), this.get(SPOUSE_NAME)).toNBT());
-                world.spawnEntity(child);
-
-                set(HAS_BABY, false);
-                set(BABY_AGE, 0);
-                this.babyAge = 0;
-            }
-        }
+        this.pregnancy.tick();
     }
 
     public ResourceLocation getTextureResourceLocation() {
@@ -1193,6 +1644,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     @Override
     protected void initEntityAI() {
         configureDoorNavigation();
+        this.tasks.addTask(0, new EntityAIMournAtGrave(this));
         this.tasks.addTask(0, new EntityAIProspecting(this));
         this.tasks.addTask(0, new EntityAIHunting(this));
         this.tasks.addTask(0, new EntityAIChopping(this));
@@ -1204,6 +1656,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         this.tasks.addTask(5, new EntityAIGoHangout(this));
         this.tasks.addTask(4, new EntityAIMCAOpenDoor(this, true));
         this.tasks.addTask(1, new EntityAISleeping(this));
+        this.tasks.addTask(3, new EntityAIGreetPlayer(this));
     }
 
     public void refreshSpecialAI() {
@@ -1250,6 +1703,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         setChargingRangedWeapon(false);
         resetActiveHand();
         TConstructCompat.setCrossbowLoaded(getHeldItemMainhand(), false);
+        RetroFutureCompat.setCrossbowLoaded(getHeldItemMainhand(), false);
     }
 
     private boolean shouldStaySleepingAfterLoad() {
@@ -1344,13 +1798,23 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
             this.tasks.addTask(0, new EntityAISwimming(this));
             // Vanilla villagers flee hostile mobs. MCA bandits are villagers by
             // inheritance, so they must be included explicitly in the selector.
-            this.tasks.addTask(1, new EntityAIAvoidEntity<>(this, EntityLivingBase.class, VILLAGER_THREAT_SELECTOR, 8.0F, 0.8D, 0.8D));
+            Predicate<EntityLivingBase> threatSelector = getProfessionForge() == ProfessionsMCA.adventurer
+                    ? (target) -> target instanceof EntityMob && !(target instanceof EntityBanditMCA)
+                    : VILLAGER_THREAT_SELECTOR;
+            this.tasks.addTask(1, new EntityAIAvoidEntity<>(this, EntityLivingBase.class, threatSelector, 8.0F, 0.8D, 0.8D));
             this.tasks.addTask(2, new EntityAIMoveIndoors(this));
             this.tasks.addTask(3, new EntityAIRestrictOpenDoor(this));
             this.tasks.addTask(5, new EntityAIMoveTowardsRestriction(this, 0.6D));
             this.tasks.addTask(7, new EntityAIFollowGolem(this));
             this.tasks.addTask(0, new EntityAIDefendFromTarget(this));
             this.tasks.addTask(8, new EntityAIMCAWander(this, VILLAGER_IDLE_SPEED, VILLAGER_WANDER_EXECUTION_CHANCE));
+            if (getProfessionForge() == ProfessionsMCA.adventurer) {
+                // 冒险者战斗协同：主动迎击强盗与感染者，其余威胁仍按村民逻辑躲避
+                this.tasks.addTask(4, new EntityAIAttackMelee(this, 0.7D, false));
+                this.tasks.addTask(6, new mca.entity.ai.EntityAIAdventurerExplore(this));
+                this.targetTasks.addTask(1, new EntityAINearestAttackableTarget<>(this, EntityBanditMCA.class, 10, true, false, null));
+                this.targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityZombieVillagerMCA.class, 10, true, false, null));
+            }
             this.tasks.addTask(9, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
             this.tasks.addTask(10, new EntityAILookIdle(this));
 
@@ -1375,6 +1839,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         removeCertainTasks(EntityAIAvoidEntity.class);
         removeCertainTasks(EntityAIWanderAvoidWater.class);
         removeCertainTasks(EntityAIMCAWander.class);
+        removeCertainTasks(mca.entity.ai.EntityAIAdventurerExplore.class);
         removeCertainTasks(EntityAIWatchClosest.class);
         removeCertainTasks(EntityAILookIdle.class);
     }
@@ -1421,12 +1886,178 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         getNavigator().clearPath();
     }
 
+    public int getMoodValue() {
+        return get(MOOD);
+    }
+
+    public Mood getMood() {
+        return MoodGroup.INSTANCE.getMood(getMoodValue());
+    }
+
+    public void setMoodValue(int value) {
+        set(MOOD, MoodGroup.clampMood(value));
+    }
+
+    public void modifyMoodValue(int delta) {
+        setMoodValue(getMoodValue() + delta);
+    }
+
+    public Personality getPersonality() {
+        return Personality.getById(get(PERSONALITY));
+    }
+
+    public void setPersonality(@Nullable Personality personality) {
+        set(PERSONALITY, (personality == null ? Personality.UNASSIGNED : personality).getId());
+    }
+
+    public Traits getTraits() {
+        return traits;
+    }
+
+    public Genetics getGenetics() {
+        return genetics;
+    }
+
+    public Pregnancy getPregnancy() {
+        return pregnancy;
+    }
+
+    public boolean isPregnant() {
+        return pregnancy.isPregnant();
+    }
+
+    public void onGeneticsChanged() {
+        if (world != null && !isSleeping()) {
+            setSizeForAge();
+        }
+    }
+
+    public int getAppearanceStyle() {
+        return get(APPEARANCE_STYLE);
+    }
+
+    public void setAppearanceStyle(int style) {
+        set(APPEARANCE_STYLE, style);
+    }
+
+    public LongTermMemory getLongTermMemory() {
+        return longTermMemory;
+    }
+
+    public void onTraitChanged(@Nullable Traits.Trait trait, boolean active) {
+        if (trait == Traits.SIRBEN) {
+            set(SIRBEN, active);
+        }
+        if (trait == null || trait == Traits.DWARFISM || trait == Traits.TOUGH
+                || trait == Traits.WEAK || trait == Traits.ATHLETIC || trait == Traits.NO_AGING) {
+            if (world != null && !isSleeping()) {
+                setSizeForAge();
+            }
+            applyTraitAttributeModifiers();
+        }
+    }
+
+    public void applyTraitAttributeModifiers() {
+        IAttributeInstance speed = getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            AttributeModifier existing = speed.getModifier(TRAIT_SPEED_MODIFIER);
+            if (existing != null) {
+                speed.removeModifier(existing);
+            }
+            if (traits.hasTrait(Traits.ATHLETIC)) {
+                speed.applyModifier(new AttributeModifier(TRAIT_SPEED_MODIFIER, "mca.trait.speed", 0.10D, 1));
+            }
+        }
+
+        IAttributeInstance damage = getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE);
+        if (damage != null) {
+            AttributeModifier existing = damage.getModifier(TRAIT_DAMAGE_MODIFIER);
+            if (existing != null) {
+                damage.removeModifier(existing);
+            }
+            double damageFactor = 0.0D;
+            if (traits.hasTrait(Traits.TOUGH)) {
+                damageFactor += 0.5D;
+            }
+            if (traits.hasTrait(Traits.WEAK)) {
+                damageFactor -= 0.25D;
+            }
+            if (damageFactor != 0.0D) {
+                damage.applyModifier(new AttributeModifier(TRAIT_DAMAGE_MODIFIER, "mca.trait.damage", damageFactor, 1));
+            }
+        }
+    }
+
+    private int randomMoodValue() {
+        return this.rand.nextInt(MoodGroup.MAX_LEVEL - MoodGroup.NORMAL_MIN_LEVEL + 1) + MoodGroup.NORMAL_MIN_LEVEL;
+    }
+
+    /**
+     * Returns the actual held stack without the profession/chore fallback applied by
+     * {@link #getItemStackFromSlot(net.minecraft.inventory.EntityEquipmentSlot)}.
+     */
+    public ItemStack getRawMainHandStack() {
+        return super.getItemStackFromSlot(EntityEquipmentSlot.MAINHAND);
+    }
+
+    @Nullable
+    public BlockPos getMourningSite() {
+        return mourningSite;
+    }
+
+    public void setMourningSite(@Nullable BlockPos mourningSite) {
+        this.mourningSite = mourningSite;
+    }
+
+    public boolean isMourningAmbient() {
+        return mourningAmbient;
+    }
+
+    public void setMourningAmbient(boolean mourningAmbient) {
+        this.mourningAmbient = mourningAmbient;
+    }
+
+    public long getMourningRetryAt() {
+        return mourningRetryAt;
+    }
+
+    public void setMourningRetryAt(long mourningRetryAt) {
+        this.mourningRetryAt = mourningRetryAt;
+    }
+
+    public ItemStack getMourningPreviousHand() {
+        return mourningPreviousHand;
+    }
+
+    public void setMourningPreviousHand(ItemStack stack) {
+        this.mourningPreviousHand = stack == null ? ItemStack.EMPTY : stack;
+    }
+
+    public ItemStack getMourningFlower() {
+        return mourningFlower;
+    }
+
+    public void setMourningFlower(ItemStack stack) {
+        this.mourningFlower = stack == null ? ItemStack.EMPTY : stack;
+    }
+
+    public long getLastAmbientMourning() {
+        return lastAmbientMourning;
+    }
+
+    public void setLastAmbientMourning(long lastAmbientMourning) {
+        this.lastAmbientMourning = lastAmbientMourning;
+    }
+
     public void startChore(EnumChore chore, EntityPlayer player) {
         set(ACTIVE_CHORE, chore.getId());
         set(CHORE_ASSIGNING_PLAYER, Optional.of(player.getUniqueID()));
         set(MOVE_STATE, EnumMoveState.MOVE.getId());
         this.playerToFollowUUID = Constants.ZERO_UUID;
         getNavigator().clearPath();
+        if (world != null && !world.isRemote && chore != EnumChore.NONE) {
+            mca.advancement.MCACriterionTriggers.triggerGenericEvent(player, "chores");
+        }
     }
 
     public boolean playerIsParent(EntityPlayer player) {

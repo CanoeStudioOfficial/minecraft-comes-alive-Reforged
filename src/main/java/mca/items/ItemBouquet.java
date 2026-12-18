@@ -47,6 +47,7 @@ public class ItemBouquet extends ItemSpecialCaseGift {
             response = "interaction.promise.success";
             playerData.promise(villager.getUniqueID(), villager.get(EntityVillagerMCA.VILLAGER_NAME));
             villager.promise(player);
+            villager.modifyMoodValue(5);
             villager.spawnParticles(EnumParticleTypes.HEART);
         }
 

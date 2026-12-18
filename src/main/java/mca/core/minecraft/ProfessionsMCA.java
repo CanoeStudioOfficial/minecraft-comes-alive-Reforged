@@ -32,6 +32,8 @@ public class ProfessionsMCA {
     public static final VillagerProfession red_engineer = new VillagerProfession("mca:red_engineer", "minecraft:textures/entity/villager/priest.png", "minecraft:textures/entity/zombie_villager/zombie_priest.png");
     public static final VillagerProfession sinister_merchant = new VillagerProfession("mca:sinister_merchant", "minecraft:textures/entity/villager/villager.png", "minecraft:textures/entity/zombie_villager/zombie_villager.png");
     public static final VillagerProfession alchemist = new VillagerProfession("mca:alchemist", "minecraft:textures/entity/villager/priest.png", "minecraft:textures/entity/zombie_villager/zombie_priest.png");
+    public static final VillagerProfession adventurer = new VillagerProfession("mca:adventurer", "minecraft:textures/entity/villager/villager.png", "minecraft:textures/entity/zombie_villager/zombie_villager.png");
+    public static final VillagerProfession cultist = new VillagerProfession("mca:cultist", "minecraft:textures/entity/villager/priest.png", "minecraft:textures/entity/zombie_villager/zombie_priest.png");
 
     public static VillagerCareer guard_warrior;
     public static VillagerCareer guard_archer;
@@ -45,11 +47,13 @@ public class ProfessionsMCA {
     public static VillagerCareer red_engineer_career;
     public static VillagerCareer sinister_merchant_career;
     public static VillagerCareer alchemist_career;
+    public static VillagerCareer adventurer_adventurer;
+    public static VillagerCareer cultist_cultist;
 
     public static IForgeRegistry<VillagerProfession> registry;
 
     private static final VillagerProfession[] FORBIDDEN_RANDOM_PROFESSIONS = {
-            bandit, child
+            bandit, child, cultist
     };
 
     public static void registerCareers() {
@@ -65,6 +69,8 @@ public class ProfessionsMCA {
         red_engineer_career = new VillagerCareer(red_engineer, "red_engineer");
         sinister_merchant_career = new VillagerCareer(sinister_merchant, "sinister_merchant");
         alchemist_career = new VillagerCareer(alchemist, "alchemist");
+        adventurer_adventurer = new VillagerCareer(adventurer, "adventurer");
+        cultist_cultist = new VillagerCareer(cultist, "cultist");
 
         baker_baker.addTrade(1, new BakerTradesLvl1());
         baker_baker.addTrade(2, new BakerTradesLvl2());
@@ -81,11 +87,20 @@ public class ProfessionsMCA {
 
         alchemist_career.addTrade(1, new AlchemistTradesLvl1());
         alchemist_career.addTrade(2, new AlchemistTradesLvl2());
+
+        adventurer_adventurer.addTrade(1, new AdventurerTradesLvl1());
+        adventurer_adventurer.addTrade(2, new AdventurerTradesLvl2());
+        adventurer_adventurer.addTrade(3, new AdventurerTradesLvl3());
+
+        cultist_cultist.addTrade(1, new CultistTradesLvl1());
+        cultist_cultist.addTrade(2, new CultistTradesLvl2());
+        cultist_cultist.addTrade(3, new CultistTradesLvl3());
     }
 
     public static ItemStack getDefaultHeldItem(VillagerProfession profession, VillagerCareer career) {
         if (profession == ProfessionsMCA.guard) return isGuardArcherCareer(career) ? ItemStackCache.get(Items.BOW) : ItemStackCache.get(Items.IRON_SWORD);
         else if (profession == ProfessionsMCA.bandit) return isBanditPillagerCareer(career) ? ItemStackCache.get(Items.BOW) : ItemStackCache.get(Items.IRON_SWORD);
+        else if (profession == ProfessionsMCA.adventurer) return ItemStackCache.get(Items.COMPASS);
         return ItemStack.EMPTY;
     }
 
@@ -138,6 +153,8 @@ public class ProfessionsMCA {
             registry.register(red_engineer);
             registry.register(sinister_merchant);
             registry.register(alchemist);
+            registry.register(adventurer);
+            registry.register(cultist);
 
             // Important: Register careers immediately after professions are registered
             registerCareers();
@@ -241,6 +258,58 @@ public class ProfessionsMCA {
             recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 4), new ItemStack(Items.BLAZE_POWDER, 2)));
             recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 3), new ItemStack(Items.GHAST_TEAR, 1)));
             recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 5), new ItemStack(Items.BREWING_STAND, 1)));
+        }
+    }
+
+    public static class AdventurerTradesLvl1 implements EntityVillager.ITradeList {
+        @Override
+        public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 1), new ItemStack(Items.ARROW, 16)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 1), new ItemStack(Items.BREAD, 4)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 2), new ItemStack(Items.MAP, 1)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 6), new ItemStack(mca.core.minecraft.ItemsMCA.ADVENTURER_JOURNAL, 1)));
+        }
+    }
+
+    public static class AdventurerTradesLvl2 implements EntityVillager.ITradeList {
+        @Override
+        public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 2), new ItemStack(Items.COMPASS, 1)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 3), new ItemStack(Items.LEATHER_BOOTS, 1)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 3), new ItemStack(Items.COOKED_BEEF, 6)));
+        }
+    }
+
+    public static class AdventurerTradesLvl3 implements EntityVillager.ITradeList {
+        @Override
+        public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 5), new ItemStack(Items.IRON_SWORD, 1)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 5), new ItemStack(Items.BOW, 1)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 2), new ItemStack(Items.IRON_INGOT, 2)));
+        }
+    }
+
+    public static class CultistTradesLvl1 implements EntityVillager.ITradeList {
+        @Override
+        public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 5), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_0, 1)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.ROTTEN_FLESH, 8), new ItemStack(Items.EMERALD, 1)));
+        }
+    }
+
+    public static class CultistTradesLvl2 implements EntityVillager.ITradeList {
+        @Override
+        public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 9), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_1, 1)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 3), new ItemStack(Items.GOLD_INGOT, 2)));
+        }
+    }
+
+    public static class CultistTradesLvl3 implements EntityVillager.ITradeList {
+        @Override
+        public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 14), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_2, 1)));
+            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 8), new ItemStack(Items.ENDER_PEARL, 1)));
         }
     }
 

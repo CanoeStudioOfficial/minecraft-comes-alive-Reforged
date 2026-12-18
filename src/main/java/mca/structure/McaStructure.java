@@ -43,6 +43,27 @@ public final class McaStructure {
         return palette == null ? Collections.emptyList() : Collections.unmodifiableList(palette);
     }
 
+    public List<ResolvedBlock> getResolvedBlocksInLayer(int layerY) {
+        List<ResolvedBlock> result = new ArrayList<>();
+        for (ResolvedBlock block : getResolvedBlocks()) {
+            if (block.getY() == layerY) {
+                result.add(block);
+            }
+        }
+        return result;
+    }
+
+    public List<Integer> getLayers() {
+        List<Integer> layers = new ArrayList<>();
+        for (ResolvedBlock block : getResolvedBlocks()) {
+            if (!layers.contains(block.getY())) {
+                layers.add(block.getY());
+            }
+        }
+        Collections.sort(layers);
+        return layers;
+    }
+
     public List<ResolvedBlock> getResolvedBlocks() {
         if (resolvedBlocks == null) {
             resolvedBlocks = new ArrayList<>();

@@ -9,6 +9,7 @@ import mca.core.minecraft.ItemsMCA;
 import mca.core.minecraft.ProfessionsMCA;
 import mca.core.minecraft.WorldEventListenerMCA;
 import mca.core.minecraft.SoundsMCA;
+import mca.cult.CultRitual;
 import mca.entity.ai.GuardTargeting;
 import mca.entity.EntityGrimReaper;
 import mca.entity.EntityVillagerMCA;
@@ -26,9 +27,41 @@ import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.inventory.ContainerFurnace;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.stats.StatList;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityFurnace;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+import net.minecraftforge.event.entity.PlaySoundAtEntityEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.GetCollisionBoxesEvent;
+import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.Side;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -68,6 +101,10 @@ public class EventHooks {
     private BlockPos reaperSpawnPos = BlockPos.ORIGIN;
     private World reaperSpawnWorld = null;
 
+    // 熔炉婴儿熔炼进度追踪：每个熔炉记录上次输入来源和输出数量，以及尚未领取的熔炼次数。
+    private final Map<TileEntityFurnace, int[]> smeltLast = new HashMap<>();
+    private final Map<TileEntityFurnace, int[]> smeltPending = new HashMap<>();
+
     @SubscribeEvent
     public void onRegisterItems(RegistryEvent.Register<Item> event) {
         ItemsMCA.register(event);
@@ -91,6 +128,25 @@ public class EventHooks {
                 && MCA.getConfig().giveCrystalBall
                 && !event.player.inventory.hasItemStack(new ItemStack(ItemsMCA.CRYSTAL_BALL))) {
             event.player.inventory.addItemStackToInventory(new ItemStack(ItemsMCA.CRYSTAL_BALL));
+        }
+        // 同步所有在线玩家的现代外观到客户端（登录时互相同步）
+        if (!event.player.world.isRemote
+                && event.player instanceof net.minecraft.entity.player.EntityPlayerMP) {
+            net.minecraft.entity.player.EntityPlayerMP loggedIn =
+                    (net.minecraft.entity.player.EntityPlayerMP) event.player;
+            net.minecraft.server.MinecraftServer server =
+                    ((net.minecraft.world.WorldServer) loggedIn.world).getMinecraftServer();
+            for (net.minecraft.entity.player.EntityPlayerMP online : server.getPlayerList().getPlayers()) {
+                // 默认保留正版/原版皮肤：只同步主动设置过现代外观的玩家
+                if (mca.appearance.PlayerAppearanceData.hasCustomStyle(online)) {
+                    NetMCA.INSTANCE.sendTo(new NetMCA.SyncPlayerAppearance(online.getUniqueID(),
+                            mca.appearance.PlayerAppearanceData.getPacked(online)), loggedIn);
+                }
+                if (online != loggedIn && mca.appearance.PlayerAppearanceData.hasCustomStyle(loggedIn)) {
+                    NetMCA.INSTANCE.sendTo(new NetMCA.SyncPlayerAppearance(loggedIn.getUniqueID(),
+                            mca.appearance.PlayerAppearanceData.getPacked(loggedIn)), online);
+                }
+            }
         }
     }
 
@@ -158,6 +214,30 @@ public class EventHooks {
             newVillager.forcePositionAsHome();
             world.spawnEntity(newVillager);
         }
+        // 用户已明确确认：将原版僵尸村民替换为 MCA 僵尸村民。
+        if (entity.getClass().equals(net.minecraft.entity.monster.EntityZombieVillager.class)) {
+            net.minecraft.entity.monster.EntityZombieVillager originalZombie =
+                    (net.minecraft.entity.monster.EntityZombieVillager) entity;
+            event.setCanceled(true);
+            EntityZombieVillagerMCA newZombie = new EntityZombieVillagerMCA(world, mca.enums.EnumGender.getRandom());
+            newZombie.copyLocationAndAnglesFrom(originalZombie);
+            newZombie.motionX = originalZombie.motionX;
+            newZombie.motionY = originalZombie.motionY;
+            newZombie.motionZ = originalZombie.motionZ;
+            newZombie.onInitialSpawn(world.getDifficultyForLocation(newZombie.getPosition()), null);
+            newZombie.setForgeProfession(originalZombie.getForgeProfession());
+            if (originalZombie.isChild()) {
+                newZombie.setChild(true);
+            }
+            if (originalZombie.hasCustomName()) {
+                newZombie.set(EntityZombieVillagerMCA.VILLAGER_NAME, originalZombie.getCustomNameTag());
+                newZombie.setCustomNameTag(originalZombie.getCustomNameTag());
+                newZombie.setAlwaysRenderNameTag(originalZombie.getAlwaysRenderNameTag());
+            }
+            newZombie.setNoAI(originalZombie.isAIDisabled());
+            newZombie.setHealth(originalZombie.getHealth());
+            world.spawnEntity(newZombie);
+        }
     }
 
     @SubscribeEvent
@@ -201,6 +281,9 @@ public class EventHooks {
     public void onLivingAttack(LivingAttackEvent event) {
         Entity source = event.getSource() != null ? event.getSource().getTrueSource() : null;
         Entity target = event.getEntityLiving();
+        if (target instanceof EntityPlayer && source instanceof mca.entity.EntityBanditMCA) {
+            mca.advancement.MCACriterionTriggers.triggerGenericEvent((EntityPlayer) target, "bounty_hunter");
+        }
         if (isGuardFriendlyFire(source, target)) {
             event.setCanceled(true);
             EntityVillagerMCA villager = (EntityVillagerMCA) target;
@@ -243,6 +326,18 @@ public class EventHooks {
     public void onItemToss(ItemTossEvent event) {
         ItemStack stack = event.getEntityItem().getItem();
         if (stack.getItem() instanceof ItemBaby) {
+            NBTTagCompound tag = stack.getTagCompound();
+            if (tag == null) {
+                tag = new NBTTagCompound();
+                stack.setTagCompound(tag);
+            }
+            int attempts = tag.getInteger("babyDropAttempts") + 1;
+            tag.setInteger("babyDropAttempts", attempts);
+            if (event.getPlayer() != null) {
+                mca.advancement.MCACriterionTriggers.triggerBabyDropped(event.getPlayer(), attempts);
+                int messageIndex = ((attempts - 1) % 3) + 1;
+                event.getPlayer().sendMessage(new TextComponentTranslation("item.mca.baby.no_drop/" + messageIndex));
+            }
             event.getPlayer().addItemStackToInventory(stack);
             event.setCanceled(true);
         }
@@ -287,6 +382,14 @@ public class EventHooks {
     }
 
     @SubscribeEvent
+    public void onPlayerInteractEntity(PlayerInteractEvent.EntityInteract event) {
+        if (event.getEntityPlayer() == null || event.getWorld().isRemote) {
+            return;
+        }
+        CultRitual.trySummon(event.getEntityPlayer(), event.getTarget(), event.getHand());
+    }
+
+    @SubscribeEvent
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         // When players respawn check to see if their baby was saved in limbo. Add it back to their inventory.
         if (limbo.containsKey(event.player.getUniqueID())) {
@@ -303,6 +406,31 @@ public class EventHooks {
                 event.setCanceled(true);
                 convertToZombieVillager(villager);
                 return;
+            }
+        }
+
+        if (!event.getEntityLiving().world.isRemote
+                && event.getEntityLiving() instanceof mca.entity.EntityBanditMCA) {
+            if (event.getSource().getTrueSource() instanceof EntityPlayer) {
+                mca.adventurer.AdventurerQuestManager.onPlayerKill(
+                        (EntityPlayer) event.getSource().getTrueSource(),
+                        (mca.entity.EntityBanditMCA) event.getEntityLiving());
+            } else if (event.getSource().getTrueSource() instanceof EntityVillagerMCA) {
+                // 冒险者自身击杀强盗时也能推进追捕/剧情任务
+                mca.adventurer.AdventurerQuestManager.onAdventurerKill(
+                        (EntityVillagerMCA) event.getSource().getTrueSource(),
+                        (mca.entity.EntityBanditMCA) event.getEntityLiving());
+            }
+        }
+
+        if (!event.getEntityLiving().world.isRemote
+                && event.getEntityLiving() instanceof mca.entity.EntityAncientCultist) {
+            if (event.getSource().getTrueSource() instanceof EntityPlayer) {
+                mca.adventurer.AdventurerQuestManager.onPlayerKillCultist(
+                        (EntityPlayer) event.getSource().getTrueSource());
+            } else if (event.getSource().getTrueSource() instanceof EntityVillagerMCA) {
+                mca.adventurer.AdventurerQuestManager.onAdventurerKillCultist(
+                        (EntityVillagerMCA) event.getSource().getTrueSource());
             }
         }
 
@@ -332,7 +460,8 @@ public class EventHooks {
         // Cancel all villager sounds. We unfortunately cannot control on a per entity basis as getEntity() always returns null.
         if (FMLCommonHandler.instance().getEffectiveSide() != Side.CLIENT) return;
         try {
-            event.setCanceled(event.getSound().getSoundName().toString().contains("villager"));
+            event.setCanceled("minecraft".equals(event.getSound().getSoundName().getNamespace())
+                    && event.getSound().getSoundName().getPath().contains("villager"));
         } catch (NullPointerException e) {
             // throw out potential NPEs due to bad event data. some of these have been reported
         }

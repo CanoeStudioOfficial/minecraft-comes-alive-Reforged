@@ -18,6 +18,7 @@ public class GuiBlueprint extends GuiScreen {
     private GuiButton previousButton;
     private GuiButton nextButton;
     private GuiButton scanButton;
+    private GuiButton selectButton;
     private GuiButton closeButton;
     private int page;
 
@@ -30,9 +31,11 @@ public class GuiBlueprint extends GuiScreen {
         nextButton = new GuiButton(2, width / 2 - 55, height - 45, 55, 20, ">");
         scanButton = new GuiButton(3, width / 2 + 5, height - 45, 100, 20, MCA.getLocalizer().localize("gui.blueprint.scan"));
         closeButton = new GuiButton(4, width / 2 - 50, height - 20, 100, 20, MCA.getLocalizer().localize("gui.button.exit"));
+        selectButton = new GuiButton(5, width / 2 - 115, height - 68, 220, 20, MCA.getLocalizer().localize("gui.blueprint.select"));
         buttonList.add(previousButton);
         buttonList.add(nextButton);
         buttonList.add(scanButton);
+        buttonList.add(selectButton);
         buttonList.add(closeButton);
         updateButtonState();
     }
@@ -45,6 +48,11 @@ public class GuiBlueprint extends GuiScreen {
             page = Math.min(Math.max(0, structures.size() - 1), page + 1);
         } else if (button == scanButton) {
             NetMCA.INSTANCE.sendToServer(new NetMCA.BlueprintScan());
+        } else if (button == selectButton) {
+            if (!structures.isEmpty()) {
+                NetMCA.INSTANCE.sendToServer(new NetMCA.BlueprintSelect(structures.get(page).getId()));
+                mc.displayGuiScreen(null);
+            }
         } else if (button == closeButton) {
             mc.displayGuiScreen(null);
         }
@@ -54,6 +62,9 @@ public class GuiBlueprint extends GuiScreen {
     private void updateButtonState() {
         previousButton.enabled = page > 0;
         nextButton.enabled = page + 1 < structures.size();
+        if (selectButton != null) {
+            selectButton.enabled = !structures.isEmpty();
+        }
     }
 
     @Override

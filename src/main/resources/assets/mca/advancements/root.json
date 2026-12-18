@@ -1,0 +1,20 @@
+{
+  "display": {
+    "title": {"translate": "advancement.mca.root"},
+    "description": {"translate": "advancement.mca.root.description"},
+    "icon": {"item": "minecraft:cake"},
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false,
+    "background": "minecraft:textures/blocks/log_oak.png"
+  },
+  "criteria": {
+    "village": {
+      "trigger": "mca:generic_event",
+      "conditions": {"event": "enter_village"}
+    }
+  },
+  "requirements": [["village"]],
+  "rewards": {"loot": ["mca:books/romance"]}
+}

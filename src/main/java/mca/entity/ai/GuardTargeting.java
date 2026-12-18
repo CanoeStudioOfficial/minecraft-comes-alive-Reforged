@@ -21,7 +21,7 @@ public final class GuardTargeting {
             return ((EntityVillagerMCA) target).getProfessionForge() == ProfessionsMCA.bandit;
         }
 
-        if (RaidsBackportCompat.isRaidEnemy(target)) {
+        if (RaidsBackportCompat.isRaidEnemy(target) || mca.compat.RetroFutureCompat.isRaidEnemy(target)) {
             return true;
         }
 

@@ -1,6 +1,7 @@
 package mca.items;
 
 import mca.entity.EntityVillagerMCA;
+import mca.entity.ai.Traits;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -12,6 +13,7 @@ public class ItemSirbenBaby extends ItemBaby {
 
     @Override
     protected void configureChild(EntityVillagerMCA child) {
+        child.getTraits().addTrait(Traits.SIRBEN);
         child.set(EntityVillagerMCA.SIRBEN, true);
     }
 

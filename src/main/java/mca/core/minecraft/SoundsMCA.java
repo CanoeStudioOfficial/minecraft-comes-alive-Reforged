@@ -22,6 +22,32 @@ public final class SoundsMCA {
     public static final SoundEvent sirben_male = new SoundEvent(loc_sirben_male);
     private static final ResourceLocation loc_sirben_female = new ResourceLocation("mca:villager.female.sirben");
     public static final SoundEvent sirben_female = new SoundEvent(loc_sirben_female);
+    private static final ResourceLocation loc_villager_male_cry = new ResourceLocation("mca:villager.male.cry");
+    public static final SoundEvent villager_male_cry = new SoundEvent(loc_villager_male_cry);
+    private static final ResourceLocation loc_villager_female_cry = new ResourceLocation("mca:villager.female.cry");
+    public static final SoundEvent villager_female_cry = new SoundEvent(loc_villager_female_cry);
+    private static final ResourceLocation loc_villager_male_laugh = new ResourceLocation("mca:villager.male.laugh");
+    public static final SoundEvent villager_male_laugh = new SoundEvent(loc_villager_male_laugh);
+    private static final ResourceLocation loc_villager_female_laugh = new ResourceLocation("mca:villager.female.laugh");
+    public static final SoundEvent villager_female_laugh = new SoundEvent(loc_villager_female_laugh);
+    private static final ResourceLocation loc_gift_loved = new ResourceLocation("mca:gift.loved");
+    public static final SoundEvent gift_loved = new SoundEvent(loc_gift_loved);
+    private static final ResourceLocation loc_gift_disliked = new ResourceLocation("mca:gift.disliked");
+    public static final SoundEvent gift_disliked = new SoundEvent(loc_gift_disliked);
+    private static final ResourceLocation loc_interaction_hug = new ResourceLocation("mca:interaction.hug");
+    public static final SoundEvent interaction_hug = new SoundEvent(loc_interaction_hug);
+    private static final ResourceLocation loc_interaction_kiss = new ResourceLocation("mca:interaction.kiss");
+    public static final SoundEvent interaction_kiss = new SoundEvent(loc_interaction_kiss);
+    private static final ResourceLocation loc_adventurer_quest = new ResourceLocation("mca:adventurer.quest");
+    public static final SoundEvent adventurer_quest = new SoundEvent(loc_adventurer_quest);
+    private static final ResourceLocation loc_ambient_village = new ResourceLocation("mca:ambient.village");
+    public static final SoundEvent ambient_village = new SoundEvent(loc_ambient_village);
+    private static final ResourceLocation loc_ambient_cult_whisper = new ResourceLocation("mca:ambient.cult_whisper");
+    public static final SoundEvent ambient_cult_whisper = new SoundEvent(loc_ambient_cult_whisper);
+    private static final ResourceLocation loc_ui_journal_open = new ResourceLocation("mca:ui.journal_open");
+    public static final SoundEvent ui_journal_open = new SoundEvent(loc_ui_journal_open);
+    private static final ResourceLocation loc_action_quest_complete = new ResourceLocation("mca:action.quest_complete");
+    public static final SoundEvent action_quest_complete = new SoundEvent(loc_action_quest_complete);
 
     public static void register(RegistryEvent.Register<SoundEvent> event) {
         IForgeRegistry<SoundEvent> registry = event.getRegistry();
@@ -33,14 +59,40 @@ public final class SoundsMCA {
         reaper_summon.setRegistryName(loc_reaper_summon);
         sirben_male.setRegistryName(loc_sirben_male);
         sirben_female.setRegistryName(loc_sirben_female);
+        villager_male_cry.setRegistryName(loc_villager_male_cry);
+        villager_female_cry.setRegistryName(loc_villager_female_cry);
+        villager_male_laugh.setRegistryName(loc_villager_male_laugh);
+        villager_female_laugh.setRegistryName(loc_villager_female_laugh);
+        gift_loved.setRegistryName(loc_gift_loved);
+        gift_disliked.setRegistryName(loc_gift_disliked);
+        interaction_hug.setRegistryName(loc_interaction_hug);
+        interaction_kiss.setRegistryName(loc_interaction_kiss);
+        adventurer_quest.setRegistryName(loc_adventurer_quest);
+        ambient_village.setRegistryName(loc_ambient_village);
+        ambient_cult_whisper.setRegistryName(loc_ambient_cult_whisper);
+        ui_journal_open.setRegistryName(loc_ui_journal_open);
+        action_quest_complete.setRegistryName(loc_action_quest_complete);
 
         registry.register(sirben_male);
         registry.register(sirben_female);
+        registry.register(villager_male_cry);
+        registry.register(villager_female_cry);
+        registry.register(villager_male_laugh);
+        registry.register(villager_female_laugh);
         registry.register(reaper_scythe_out);
         registry.register(reaper_scythe_swing);
         registry.register(reaper_idle);
         registry.register(reaper_death);
         registry.register(reaper_block);
         registry.register(reaper_summon);
+        registry.register(gift_loved);
+        registry.register(gift_disliked);
+        registry.register(interaction_hug);
+        registry.register(interaction_kiss);
+        registry.register(adventurer_quest);
+        registry.register(ambient_village);
+        registry.register(ambient_cult_whisper);
+        registry.register(ui_journal_open);
+        registry.register(action_quest_complete);
     }
 }

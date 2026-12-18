@@ -48,6 +48,8 @@ public class GuiHandler implements IGuiHandler {
                 return new GuiSetup();
             case Constants.GUI_ID_BLUEPRINT:
                 return new GuiBlueprint();
+            case Constants.GUI_ID_PLAYER_APPEARANCE:
+                return new GuiAppearanceEditor(player);
             case Constants.GUI_ID_FAMILY_TREE:
                 return new GuiFamilyTree(player);
             case Constants.GUI_ID_VILLAGER_TRACKER:

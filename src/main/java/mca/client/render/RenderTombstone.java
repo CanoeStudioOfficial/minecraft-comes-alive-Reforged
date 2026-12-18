@@ -6,9 +6,11 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.ITextComponent;
 
-/** Renders the 5.3.1 stone model and the TileEntitySign text on its face. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Renders the 5.3.1 stone model and the TileTombstone inscription on its face. */
 public class RenderTombstone extends TileEntitySpecialRenderer<TileTombstone> {
     private static final ResourceLocation TEXTURE = new ResourceLocation("mca:textures/blocks/tombstone.png");
     private final ModelTombstone model = new ModelTombstone();
@@ -37,16 +39,7 @@ public class RenderTombstone extends TileEntitySpecialRenderer<TileTombstone> {
         GlStateManager.scale(0.017F / 2.0F, -0.017F / 2.0F, 0.017F / 2.0F);
         GlStateManager.glNormal3f(0.0F, 0.0F, -0.017F);
         GlStateManager.depthMask(false);
-
-        for (int line = 0; line < tile.signText.length; line++) {
-            ITextComponent component = tile.signText[line];
-            String text = component == null ? "" : component.getUnformattedText();
-            if (line == tile.lineBeingEdited) {
-                text = "> " + text + " <";
-            }
-            font.drawString(text, -font.getStringWidth(text) / 2, line * 10 - tile.signText.length * 5, 0x000000);
-        }
-
+        drawInscription(tile, font, 80, 80);
         GlStateManager.depthMask(true);
         GlStateManager.popMatrix();
     }
@@ -80,22 +73,43 @@ public class RenderTombstone extends TileEntitySpecialRenderer<TileTombstone> {
         GlStateManager.translate(x + 0.5D, y + block.getTextY(), z + 0.5D);
         GlStateManager.rotate(rotation, 0.0F, 1.0F, 0.0F);
         GlStateManager.translate(0.0D, 0.0D, -block.getTextZ());
-        GlStateManager.scale(0.012F, -0.012F, 0.012F);
+        GlStateManager.scale(1.0F / 96.0F, -1.0F / 96.0F, 1.0F / 96.0F);
         GlStateManager.depthMask(false);
 
         FontRenderer font = getFontRenderer();
-        int lineCount = tile.signText.length;
-        for (int line = 0; line < lineCount; line++) {
-            ITextComponent component = tile.signText[line];
-            String text = component == null ? "" : component.getUnformattedText();
-            if (line == tile.lineBeingEdited) {
-                text = "> " + text + " <";
-            }
-            font.drawString(text, -font.getStringWidth(text) / 2, line * 10 - lineCount * 5, 0x000000);
-        }
+        drawInscription(tile, font, block.getLineWidth(), block.getMaxTextHeight());
 
         GlStateManager.depthMask(true);
         GlStateManager.popMatrix();
+    }
+
+    private void drawInscription(TileTombstone tile, FontRenderer font, int lineWidth, int maxTextHeight) {
+        String display = tile.getDisplayText();
+        if (display == null || display.isEmpty()) {
+            return;
+        }
+        int maxLines = Math.max(1, maxTextHeight / 10);
+        List<String> lines = wrapLines(font, display, Math.max(10, lineWidth));
+        if (lines.size() > maxLines) {
+            lines = lines.subList(0, maxLines);
+        }
+        int startY = -(lines.size() * 10) / 2;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            font.drawString(line, -font.getStringWidth(line) / 2, startY + i * 10, 0x000000);
+        }
+    }
+
+    private static List<String> wrapLines(FontRenderer font, String text, int maxWidth) {
+        List<String> lines = new ArrayList<>();
+        for (String paragraph : text.split("\n", -1)) {
+            if (paragraph.isEmpty()) {
+                lines.add("");
+            } else {
+                lines.addAll(font.listFormattedStringToWidth(paragraph, maxWidth));
+            }
+        }
+        return lines;
     }
 
     private float rotationForMeta(int meta) {

@@ -50,6 +50,20 @@ public class GuiMCAWrittenBook extends GuiScreen {
         }
     }
 
+    public void refreshBook() {
+        int maxPage = Math.max(0, book.getPageCount() - 1);
+        if (pageIndex > maxPage) {
+            pageIndex = maxPage;
+        }
+        updateButtons();
+    }
+
+    public void receiveCivilRegistryResponse(mca.core.forge.NetMCA.CivilRegistryResponse response) {
+        if (book instanceof CivilRegistryBook) {
+            ((CivilRegistryBook) book).receive(response);
+        }
+    }
+
     @Override
     protected void actionPerformed(GuiButton button) throws IOException {
         if (button.id == 0) {
@@ -192,7 +206,9 @@ public class GuiMCAWrittenBook extends GuiScreen {
             }
             case LIST: {
                 String title = resolve(page.key, false);
-                drawBookString(title, left + 36, top + 26, colorInt(page.color));
+                if (!title.isEmpty()) {
+                    drawBookString(title, left + 36, top + 26, colorInt(page.color));
+                }
                 List<String> lines = page.lines;
                 if (lines.isEmpty() && page.key != null && page.key.startsWith("mca.books.supporters.")) {
                     lines = loadSupporters(page.key.substring("mca.books.supporters.".length()));

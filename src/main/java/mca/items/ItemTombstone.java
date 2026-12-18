@@ -1,6 +1,7 @@
 package mca.items;
 
 import mca.blocks.BlockTombstone;
+import mca.core.MCA;
 import mca.core.minecraft.BlocksMCA;
 import mca.tile.TileTombstone;
 import net.minecraft.entity.player.EntityPlayer;
@@ -14,7 +15,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
-/** Places an editable MCA tombstone and opens the vanilla four-line editor. */
+/** Places an editable MCA tombstone and opens the inscription editor. */
 public class ItemTombstone extends Item {
     public ItemTombstone() {
         setMaxStackSize(1);
@@ -35,13 +36,18 @@ public class ItemTombstone extends Item {
         int rotation = MathHelper.floor((player.rotationYaw + 180.0F) * 16.0F / 360.0F + 0.5D) & 15;
         world.setBlockState(target, BlocksMCA.TOMBSTONE.getDefaultState().withProperty(BlockTombstone.ROTATION, rotation), 3);
 
+        ItemStack stack = player.getHeldItem(hand);
         TileEntity tile = world.getTileEntity(target);
         if (tile instanceof TileTombstone) {
-            player.openEditSign((TileTombstone) tile);
+            TileTombstone tombstone = (TileTombstone) tile;
+            tombstone.readFromItemStack(stack);
+            if (world.isRemote) {
+                MCA.proxy.openTombstoneEditor(target, tombstone.getEditableText());
+            }
         }
 
         if (!player.capabilities.isCreativeMode) {
-            player.getHeldItem(hand).shrink(1);
+            stack.shrink(1);
         }
         return EnumActionResult.SUCCESS;
     }

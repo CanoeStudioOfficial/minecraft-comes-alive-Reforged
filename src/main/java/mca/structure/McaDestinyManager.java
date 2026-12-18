@@ -165,6 +165,10 @@ public final class McaDestinyManager {
             child.refreshSpecialAI();
             child.getPlayerHistoryFor(player.getUniqueID()).setHearts(100);
             child.getPlayerHistoryFor(player.getUniqueID()).setDialogueType(EnumDialogueType.CHILDP);
+            if (!child.isAddedToWorld()) {
+                world.spawnEntity(child);
+            }
+            mca.entity.data.FamilyTree.get(world).registerLoadedVillager(child);
         }
     }
 

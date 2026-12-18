@@ -1,0 +1,5 @@
+{
+  "pools": [
+    {"rolls": 1, "entries": [{"type": "item", "name": "mca:book_infection", "weight": 1}]}
+  ]
+}

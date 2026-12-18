@@ -30,6 +30,8 @@ public class PlayerSaveData extends WorldSavedData {
     private String playerName = "";
     private boolean hasChosenDestiny = false;
     private boolean destinyInProgress = false;
+    private boolean widowed = false;
+    private int lastSeenVillageId = -1;
 
     public UUID getSpouseUUID() {
         return spouseUUID;
@@ -59,6 +61,56 @@ public class PlayerSaveData extends WorldSavedData {
 
     public boolean isHasChosenDestiny() {
         return hasChosenDestiny;
+    }
+
+    public boolean isWidowed() {
+        return widowed;
+    }
+
+    public int getLastSeenVillageId() {
+        return lastSeenVillageId;
+    }
+
+    public void setLastSeenVillageId(int lastSeenVillageId) {
+        if (this.lastSeenVillageId != lastSeenVillageId) {
+            this.lastSeenVillageId = lastSeenVillageId;
+            markDirty();
+        }
+    }
+
+    public mca.village.Village getLastSeenVillage(mca.village.VillageManager manager) {
+        return manager != null && lastSeenVillageId > 0 ? manager.getVillage(lastSeenVillageId) : null;
+    }
+
+    public void updateLastSeenVillage(mca.village.VillageManager manager, EntityPlayer self) {
+        if (manager == null || self == null || self.world == null || self.world.isRemote) {
+            return;
+        }
+        mca.village.Village previous = getLastSeenVillage(manager);
+        mca.village.Village next = previous;
+        if (next == null || !next.isWithinBorder(self.getPosition(), mca.village.Village.BORDER_MARGIN)) {
+            next = manager.findNearestVillage(self.getPosition(), mca.village.Village.BORDER_MARGIN);
+        }
+        int oldId = lastSeenVillageId;
+        int newId = next == null ? -1 : next.getId();
+        if (oldId != newId) {
+            setLastSeenVillageId(newId);
+            if (next != null) {
+                mca.advancement.MCACriterionTriggers.triggerGenericEvent(self, "enter_village");
+            }
+            if (mca.core.MCA.getConfig().enterVillageNotification) {
+                if (previous != null) {
+                    self.sendMessage(new net.minecraft.util.text.TextComponentTranslation("gui.village.left", previous.getName()));
+                }
+                if (next != null) {
+                    self.sendMessage(new net.minecraft.util.text.TextComponentTranslation("gui.village.welcome", next.getName()));
+                }
+            }
+        }
+        if (next != null) {
+            mca.advancement.MCACriterionTriggers.triggerRank(self,
+                    mca.village.VillageTasks.getRank(next, self));
+        }
     }
 
     public boolean isDestinyInProgress() {
@@ -105,6 +157,8 @@ public class PlayerSaveData extends WorldSavedData {
         nbt.setString("playerName", playerName);
         nbt.setBoolean("hasChosenDestiny", hasChosenDestiny);
         nbt.setBoolean("destinyInProgress", false);
+        nbt.setBoolean("widowed", widowed);
+        nbt.setInteger("lastSeenVillageId", lastSeenVillageId);
         return nbt;
     }
 
@@ -120,6 +174,8 @@ public class PlayerSaveData extends WorldSavedData {
         playerName = nbt.getString("playerName");
         hasChosenDestiny = nbt.getBoolean("hasChosenDestiny");
         destinyInProgress = false;
+        widowed = nbt.getBoolean("widowed");
+        lastSeenVillageId = nbt.hasKey("lastSeenVillageId") ? nbt.getInteger("lastSeenVillageId") : -1;
 
         // A relationship without a partner cannot be restored safely. This also
         // repairs saves written by older builds that only stored one side.
@@ -186,6 +242,7 @@ public class PlayerSaveData extends WorldSavedData {
         spouseUUID = uuid;
         marriageState = EnumMarriageState.PROMISED;
         spouseName = name;
+        widowed = false;
         markDirty();
     }
 
@@ -193,6 +250,7 @@ public class PlayerSaveData extends WorldSavedData {
         spouseUUID = uuid;
         marriageState = EnumMarriageState.ENGAGED;
         spouseName = name;
+        widowed = false;
         markDirty();
     }
 
@@ -200,6 +258,7 @@ public class PlayerSaveData extends WorldSavedData {
         spouseUUID = uuid;
         marriageState = EnumMarriageState.MARRIED;
         spouseName = name;
+        widowed = false;
         markDirty();
     }
 
@@ -207,6 +266,15 @@ public class PlayerSaveData extends WorldSavedData {
         spouseUUID = Constants.ZERO_UUID;
         spouseName = "";
         marriageState = EnumMarriageState.NOT_MARRIED;
+        widowed = false;
+        markDirty();
+    }
+
+    public void widow() {
+        spouseUUID = Constants.ZERO_UUID;
+        spouseName = "";
+        marriageState = EnumMarriageState.NOT_MARRIED;
+        widowed = true;
         markDirty();
     }
 

@@ -6,13 +6,16 @@ import mca.entity.EntityVillagerMCA;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.IItemPropertyGetter;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
@@ -34,6 +37,33 @@ public class ItemVillagerTracker extends Item {
 
     public ItemVillagerTracker() {
         setMaxStackSize(1);
+        // 对应高版本 compass range_dispatch 的 angle 属性，用于在 32 帧方向模型间切换。
+        // 不保存任何跨物品/实体共享的平滑状态，保证多个追踪器及玩家之间互不干扰。
+        addPropertyOverride(new ResourceLocation("angle"), new IItemPropertyGetter() {
+            @Override
+            @SideOnly(Side.CLIENT)
+            public float apply(ItemStack stack, @Nullable World worldIn, @Nullable EntityLivingBase entityIn) {
+                if (worldIn == null || entityIn == null) {
+                    return 0.0F;
+                }
+                NBTTagCompound tag = stack.getTagCompound();
+                if (tag == null || !tag.hasKey(TAG_X) || !tag.hasKey(TAG_Z)) {
+                    return 0.0F;
+                }
+                if (tag.getInteger(TAG_DIM) != entityIn.world.provider.getDimension()) {
+                    return 0.0F;
+                }
+                double yaw = entityIn.rotationYaw / 360.0D;
+                yaw = yaw - Math.floor(yaw);
+                double targetX = tag.getInteger(TAG_X) + 0.5D;
+                double targetZ = tag.getInteger(TAG_Z) + 0.5D;
+                double targetAngle = Math.atan2(targetZ - entityIn.posZ, targetX - entityIn.posX)
+                        / (Math.PI * 2.0D);
+                double angle = 0.5D - (yaw - 0.25D - targetAngle);
+                angle = angle - Math.floor(angle);
+                return (float) angle;
+            }
+        });
     }
 
     @Override

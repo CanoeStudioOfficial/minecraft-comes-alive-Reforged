@@ -19,5 +19,84 @@
       "mca:villager/sirben/female/sirben1",
       "mca:villager/sirben/female/sirben2"
     ]
+  },
+  "villager.male.cry": {
+    "subtitle": "subtitle.mca.villager.crying",
+    "sounds": [
+      "mca:villager/male/cry/cry1",
+      "mca:villager/male/cry/cry2",
+      "mca:villager/male/cry/cry3",
+      "mca:villager/male/cry/cry4",
+      "mca:villager/male/cry/cry5"
+    ]
+  },
+  "villager.female.cry": {
+    "subtitle": "subtitle.mca.villager.crying",
+    "sounds": [
+      "mca:villager/female/cry/cry1",
+      "mca:villager/female/cry/cry2",
+      "mca:villager/female/cry/cry3",
+      "mca:villager/female/cry/cry4",
+      "mca:villager/female/cry/cry5"
+    ]
+  },
+  "villager.male.laugh": {
+    "subtitle": "subtitle.mca.villager.laughing",
+    "sounds": [
+      "mca:villager/male/laugh/laugh1",
+      "mca:villager/male/laugh/laugh2",
+      "mca:villager/male/laugh/laugh3"
+    ]
+  },
+  "villager.female.laugh": {
+    "subtitle": "subtitle.mca.villager.laughing",
+    "sounds": [
+      "mca:villager/female/laugh/laugh1",
+      "mca:villager/female/laugh/laugh2",
+      "mca:villager/female/laugh/laugh3",
+      "mca:villager/female/laugh/laugh4"
+    ]
+  },
+  "gift.loved": {
+    "subtitle": "subtitle.mca.gift.loved",
+    "sounds": [
+      "mca:action/quest_complete",
+      "mca:villager/female/laugh/laugh1"
+    ]
+  },
+  "gift.disliked": {
+    "subtitle": "subtitle.mca.gift.disliked",
+    "sounds": [
+      "mca:villager/male/cry/cry1",
+      "mca:villager/female/cry/cry1"
+    ]
+  },
+  "interaction.hug": {
+    "subtitle": "subtitle.mca.interaction.hug",
+    "sounds": [ "mca:action/hug" ]
+  },
+  "interaction.kiss": {
+    "subtitle": "subtitle.mca.interaction.kiss",
+    "sounds": [ "mca:action/kiss" ]
+  },
+  "adventurer.quest": {
+    "subtitle": "subtitle.mca.adventurer.quest",
+    "sounds": [ "mca:action/quest_complete" ]
+  },
+  "ambient.village": {
+    "subtitle": "subtitle.mca.ambient.village",
+    "sounds": [ "mca:ambient/village_day" ]
+  },
+  "ambient.cult_whisper": {
+    "subtitle": "subtitle.mca.ambient.cult_whisper",
+    "sounds": [ "mca:ambient/cult_whisper" ]
+  },
+  "ui.journal_open": {
+    "subtitle": "subtitle.mca.ui.journal_open",
+    "sounds": [ "mca:ui/journal_open" ]
+  },
+  "action.quest_complete": {
+    "subtitle": "subtitle.mca.action.quest_complete",
+    "sounds": [ "mca:action/quest_complete" ]
   }
 }

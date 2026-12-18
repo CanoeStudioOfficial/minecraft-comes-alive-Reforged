@@ -1,0 +1,15 @@
+{
+  "parent": "mca:grow_adult",
+  "display": {
+    "title": {"translate": "advancement.mca.family"},
+    "description": {"translate": "advancement.mca.family.description"},
+    "icon": {"item": "minecraft:bread"},
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {"iron": {"trigger": "mca:family", "conditions": {"children": {"min": 3}}}},
+  "requirements": [["iron"]],
+  "rewards": {"loot": ["mca:books/family"]}
+}

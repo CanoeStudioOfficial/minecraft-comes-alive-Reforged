@@ -6,6 +6,7 @@ import mca.core.Constants;
 import mca.core.MCA;
 import mca.core.forge.NetMCA;
 import mca.entity.EntityVillagerMCA;
+import mca.entity.ai.Traits;
 import mca.entity.data.ParentData;
 import mca.entity.data.PlayerHistory;
 import mca.enums.EnumMarriageState;
@@ -14,6 +15,7 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
@@ -21,7 +23,11 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @SideOnly(Side.CLIENT)
 public class GuiInteract extends GuiScreen {
@@ -48,6 +54,12 @@ public class GuiInteract extends GuiScreen {
 
     // Tracks which page we're on in the GUI for sending button events
     private String activeKey;
+
+    // 高版本风格动态对话状态
+    private String dialogQuestionId;
+    private List<String> dialogAnswers = new ArrayList<>();
+    private List<String> dialogQuestionLines = new ArrayList<>();
+    private String hoveredAnswer;
 
     public GuiInteract(EntityVillagerMCA villager, EntityPlayer player) {
         super();
@@ -79,12 +91,94 @@ public class GuiInteract extends GuiScreen {
 
     @Override
     public void drawScreen(int i, int j, float f) {
+        mouseX = i;
+        mouseY = j;
         super.drawScreen(i, j, f);
         drawIcons();
+        drawDialogue();
         drawTextPopups();
+    }
 
-        mouseX = Mouse.getEventX() * width / mc.displayWidth;
-        mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
+    /**
+     * 高版本风格：居中绘制当前问题与动态答案列表。
+     */
+    private void drawDialogue() {
+        hoveredAnswer = null;
+        if (dialogQuestionLines.isEmpty() && dialogAnswers.isEmpty()) {
+            return;
+        }
+
+        int centerX = width / 2;
+        int answerStartY = height / 2 - 50;
+        int lineStartY = height / 2 - 60 - dialogQuestionLines.size() * 10;
+
+        if (!dialogQuestionLines.isEmpty()) {
+            drawRect(centerX - 104, lineStartY - 4, centerX + 104, height / 2 - 52 + dialogAnswers.size() * 11, 0x44000000);
+            for (int k = 0; k < dialogQuestionLines.size(); k++) {
+                drawCenteredString(fontRenderer, dialogQuestionLines.get(k), centerX, lineStartY + k * 10, 0xFFFFFFFF);
+            }
+            drawRect(centerX - 100, height / 2 - 58, centerX + 100, height / 2 - 57, 0xFFFFFFFF);
+        }
+
+        for (int k = 0; k < dialogAnswers.size(); k++) {
+            String answer = dialogAnswers.get(k);
+            String label = MCA.getLocalizer().localize("dialogue." + dialogQuestionId + "." + answer);
+            int answerY = answerStartY + k * 11;
+            boolean hovered = mouseX >= centerX - 100 && mouseX <= centerX + 100
+                    && mouseY >= answerY - 2 && mouseY <= answerY + 8;
+            if (hovered) {
+                hoveredAnswer = answer;
+                drawRect(centerX - 100, answerY - 2, centerX + 100, answerY + 8, 0x22FFFFFF);
+            }
+            drawCenteredString(fontRenderer, label, centerX, answerY, hovered ? 0xFFD7D784 : 0xFFFFFFFF);
+        }
+    }
+
+    private String findHoveredAnswer(int posX, int posY) {
+        if (dialogQuestionId == null || dialogAnswers.isEmpty()) {
+            return null;
+        }
+        int centerX = width / 2;
+        int answerStartY = height / 2 - 50;
+        if (posX < centerX - 100 || posX > centerX + 100) {
+            return null;
+        }
+        for (int k = 0; k < dialogAnswers.size(); k++) {
+            int answerY = answerStartY + k * 11;
+            if (posY >= answerY - 2 && posY <= answerY + 8) {
+                return dialogAnswers.get(k);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 由网络包驱动：更新当前问题与可选回答。
+     */
+    public void setDialogue(String question, List<String> answers) {
+        if (question == null || question.isEmpty() || answers == null || answers.isEmpty()) {
+            dialogQuestionId = null;
+            dialogAnswers = new ArrayList<>();
+            hoveredAnswer = null;
+            return;
+        }
+        dialogQuestionId = question;
+        dialogAnswers = new ArrayList<>(answers);
+        hoveredAnswer = null;
+    }
+
+    /**
+     * 由网络包驱动：更新村民当前说的话。
+     */
+    public void setLastPhrase(String text, boolean silent) {
+        if (text == null) {
+            return;
+        }
+        if (text.isEmpty()) {
+            dialogQuestionLines = new ArrayList<>();
+            return;
+        }
+        dialogQuestionLines = new ArrayList<>(fontRenderer.listFormattedStringToWidth(text, 180));
     }
 
     @Override
@@ -101,6 +195,14 @@ public class GuiInteract extends GuiScreen {
     @Override
     protected void mouseClicked(int posX, int posY, int button) throws IOException {
         super.mouseClicked(posX, posY, button);
+
+        if (button == 0) {
+            String selected = findHoveredAnswer(posX, posY);
+            if (selected != null) {
+                NetMCA.INSTANCE.sendToServer(new NetMCA.InteractionDialogueMessage(villager.getUniqueID(), dialogQuestionId, selected));
+                return;
+            }
+        }
 
         // Right mouse button
         if (inGiftMode && button == 1) NetMCA.INSTANCE.sendToServer(new NetMCA.ButtonAction(activeKey, "gui.button.gift", villager.getUniqueID()));
@@ -165,7 +267,25 @@ public class GuiInteract extends GuiScreen {
 
         if (hoveringOverHeartsIcon()) {
             int hearts = villager.getPlayerHistoryFor(player.getUniqueID()).getHearts();
-            this.drawHoveringText(hearts + " hearts", 35, 55);
+            String personalityDescription = MCA.getLocalizer().localize(villager.getPersonality().getDescriptionKey());
+            List<String> lines = new ArrayList<>(Arrays.asList(
+                    hearts + " hearts",
+                    MCA.getLocalizer().localize("gui.interact.label.mood", villager.getMood().getFormattedText()),
+                    MCA.getLocalizer().localize("gui.interact.label.personality", villager.getPersonality().getLocalizedName()),
+                    TextFormatting.GRAY + personalityDescription
+            ));
+            Set<Traits.Trait> activeTraits = villager.getTraits().getTraits();
+            if (!activeTraits.isEmpty()) {
+                StringBuilder traitNames = new StringBuilder();
+                for (Traits.Trait trait : activeTraits) {
+                    if (traitNames.length() > 0) {
+                        traitNames.append(", ");
+                    }
+                    traitNames.append(trait.getFormattedName());
+                }
+                lines.add(MCA.getLocalizer().localize("gui.interact.label.traits", traitNames.toString()));
+            }
+            this.drawHoveringText(lines, 35, 55);
         }
 
         if (hoveringOverMarriageIcon()) {
@@ -218,6 +338,12 @@ public class GuiInteract extends GuiScreen {
             return; /* Prevents click-throughs on Mojang's button system */
         }
         timeSinceLastClick = 0;
+
+        /* 高版本风格对话入口 */
+        if (id.equals("gui.button.talk")) {
+            NetMCA.INSTANCE.sendToServer(new NetMCA.InteractionDialogueInit(villager.getUniqueID()));
+            return;
+        }
 
         /* Progression to different GUIs */
         if (id.equals("gui.button.interact")) {

@@ -39,6 +39,7 @@ public class ItemWeddingRing extends ItemSpecialCaseGift {
             response = "interaction.marry.success";
             playerData.marry(villager.getUniqueID(), villager.get(EntityVillagerMCA.VILLAGER_NAME));
             villager.getPlayerHistoryFor(player.getUniqueID()).setDialogueType(EnumDialogueType.SPOUSE);
+            villager.modifyMoodValue(15);
             villager.spawnParticles(EnumParticleTypes.HEART);
             villager.marry(player);
         }
@@ -72,6 +73,7 @@ public class ItemWeddingRing extends ItemSpecialCaseGift {
             response = "interaction.engage.success";
             playerData.engage(villager.getUniqueID(), villager.get(EntityVillagerMCA.VILLAGER_NAME));
             villager.engage(player);
+            villager.modifyMoodValue(10);
             villager.spawnParticles(EnumParticleTypes.HEART);
         }
 

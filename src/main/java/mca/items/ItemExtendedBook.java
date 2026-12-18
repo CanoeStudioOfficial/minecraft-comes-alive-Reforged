@@ -53,6 +53,8 @@ public class ItemExtendedBook extends Item {
         if (world.isRemote) {
             Book open = createBook(world, player);
             MCA.proxy.openBookGui(open, stack);
+        } else if (stack.getItem() == mca.core.minecraft.ItemsMCA.BOOK_CULT_ANCIENT) {
+            mca.advancement.MCACriterionTriggers.triggerGenericEvent(player, "ancient_cultists");
         }
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
     }

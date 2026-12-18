@@ -1,0 +1,15 @@
+{
+  "parent": "mca:grow_adult",
+  "display": {
+    "title": {"translate": "advancement.mca.grandparent"},
+    "description": {"translate": "advancement.mca.grandparent.description"},
+    "icon": {"item": "minecraft:clock"},
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {"iron": {"trigger": "mca:family", "conditions": {"grandchildren": {"min": 1}}}},
+  "requirements": [["iron"]],
+  "rewards": {"loot": ["mca:books/death"]}
+}

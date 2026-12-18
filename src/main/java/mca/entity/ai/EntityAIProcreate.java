@@ -9,6 +9,7 @@ import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 
@@ -41,13 +42,17 @@ public class EntityAIProcreate extends EntityAIBase {
             EntityPlayer spousePlayer = villager.world.getPlayerEntityByUUID(villager.get(EntityVillagerMCA.SPOUSE_UUID).or(Constants.ZERO_UUID));
             if (spousePlayer != null) {
                 villager.world.playSound(null, villager.posX, villager.posY, villager.posZ, SoundEvents.ENTITY_CHICKEN_EGG, SoundCategory.NEUTRAL, 1.0F, 1.0F);
-                spousePlayer.inventory.addItemStackToInventory(new ItemStack(villager.getRNG().nextBoolean() ? ItemsMCA.BABY_BOY : ItemsMCA.BABY_GIRL));
+                spousePlayer.inventory.addItemStackToInventory(createBabyStack(spousePlayer));
                 PlayerSaveData spouseData = PlayerSaveData.get(spousePlayer);
                 spouseData.setBabyPresent(true);
                 spouseData.markProcreated(villager.world.getTotalWorldTime());
 
-                if (villager.getRNG().nextFloat() < MCA.getConfig().chanceToHaveTwins / 100)
-                    spousePlayer.inventory.addItemStackToInventory(new ItemStack(villager.getRNG().nextBoolean() ? ItemsMCA.BABY_BOY : ItemsMCA.BABY_GIRL));
+                int babyCount = 1;
+                if (villager.getRNG().nextFloat() < MCA.getConfig().chanceToHaveTwins / 100) {
+                    spousePlayer.inventory.addItemStackToInventory(createBabyStack(spousePlayer));
+                    babyCount++;
+                }
+                mca.advancement.MCACriterionTriggers.triggerBaby(spousePlayer, babyCount);
             }
         }
     }
@@ -56,5 +61,20 @@ public class EntityAIProcreate extends EntityAIBase {
     public void resetTask() {
         procreateTimer = 0;
         villager.set(EntityVillagerMCA.IS_PROCREATING, false);
+    }
+
+    private ItemStack createBabyStack(EntityPlayer spousePlayer) {
+        ItemStack stack = new ItemStack(villager.getRNG().nextBoolean() ? ItemsMCA.BABY_BOY : ItemsMCA.BABY_GIRL);
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setString("name", "");
+        tag.setInteger("age", 0);
+        tag.setUniqueId("ownerUUID", spousePlayer.getUniqueID());
+        tag.setString("ownerName", spousePlayer.getName());
+        tag.setBoolean("isInfected", false);
+        tag.setUniqueId("parentUUID", villager.getUniqueID());
+        tag.setTag("ParentGenetics", villager.getGenetics().getCompound());
+        tag.setTag("ParentTraits", villager.get(EntityVillagerMCA.TRAITS).copy());
+        stack.setTagCompound(tag);
+        return stack;
     }
 }

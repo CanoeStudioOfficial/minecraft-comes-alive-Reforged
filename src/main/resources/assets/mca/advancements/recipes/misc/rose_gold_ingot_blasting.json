@@ -1,0 +1,5 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"item": "mca:rose_gold_dust"}]}}},
+  "requirements": [["has_item"]]
+}

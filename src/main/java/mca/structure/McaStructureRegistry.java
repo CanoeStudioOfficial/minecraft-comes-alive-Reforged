@@ -16,13 +16,21 @@ import java.util.Map;
 public final class McaStructureRegistry {
     private static final String[] STRUCTURE_IDS = {
             "bachelor",
+            "bakery1",
+            "chapel1",
             "destiny-test",
             "family",
+            "farmhouse1",
+            "library1",
+            "manor1",
+            "market1",
             "melon1",
             "mine1",
             "player-family-house",
+            "storehouse1",
             "sugarcane1",
             "village1",
+            "watchtower1",
             "wheat1"
     };
 

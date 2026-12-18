@@ -53,6 +53,9 @@ public class ItemScythe extends ItemSword {
         if (!attacker.world.isRemote && !hasSoul(stack) && target.getHealth() <= 0.0F && target instanceof EntityVillagerMCA) {
             setSoul(stack, true);
             attacker.world.playSound(null, attacker.getPosition(), SoundsMCA.reaper_scythe_out, SoundCategory.HOSTILE, 0.9F, 0.75F + attacker.world.rand.nextFloat() / 2.0F);
+            if (attacker instanceof EntityPlayer) {
+                mca.advancement.MCACriterionTriggers.triggerGenericEvent((EntityPlayer) attacker, "scytheKill");
+            }
         } else if (!attacker.world.isRemote) {
             attacker.world.playSound(null, attacker.getPosition(), SoundsMCA.reaper_scythe_swing, SoundCategory.HOSTILE, 0.25F, 1.0F);
         }

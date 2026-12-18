@@ -1,0 +1,113 @@
+{
+  "silent": true,
+  "answers": [
+    {
+      "name": "quest_explore",
+      "results": [
+        {
+          "actions": {
+            "say": "adventurer.offer.explore",
+            "command": "adventurer_quest.explore",
+            "next": "main"
+          }
+        }
+      ]
+    },
+    {
+      "name": "quest_patrol",
+      "results": [
+        {
+          "actions": {
+            "say": "adventurer.offer.patrol",
+            "command": "adventurer_quest.patrol",
+            "next": "main"
+          }
+        }
+      ]
+    },
+    {
+      "name": "quest_scout",
+      "results": [
+        {
+          "actions": {
+            "say": "adventurer.offer.scout",
+            "command": "adventurer_quest.scout",
+            "next": "main"
+          }
+        }
+      ]
+    },
+    {
+      "name": "quest_hunt",
+      "results": [
+        {
+          "actions": {
+            "say": "adventurer.offer.hunt",
+            "command": "adventurer_quest.hunt",
+            "next": "main"
+          }
+        }
+      ]
+    },
+    {
+      "name": "quest_story",
+      "results": [
+        {
+          "actions": {
+            "say": "adventurer.offer.story",
+            "animation": "nod",
+            "command": "adventurer_quest.story",
+            "next": "main"
+          }
+        }
+      ]
+    },
+    {
+      "name": "story_ruins",
+      "results": [
+        {
+          "actions": {
+            "say": "adventurer.offer.story_ruins",
+            "animation": "nod",
+            "command": "adventurer_quest.story_ruins",
+            "next": "main"
+          }
+        }
+      ]
+    },
+    {
+      "name": "story_cult",
+      "results": [
+        {
+          "actions": {
+            "say": "adventurer.offer.story_cult",
+            "animation": "nod",
+            "command": "adventurer_quest.story_cult",
+            "next": "main"
+          }
+        }
+      ]
+    },
+    {
+      "name": "quest_status",
+      "results": [
+        {
+          "actions": {
+            "say": "adventurer.status.tip",
+            "command": "adventurer_status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel",
+      "results": [
+        {
+          "actions": {
+            "next": "main"
+          }
+        }
+      ]
+    }
+  ]
+}

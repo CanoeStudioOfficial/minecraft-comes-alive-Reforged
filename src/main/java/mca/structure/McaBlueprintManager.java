@@ -19,15 +19,18 @@ public final class McaBlueprintManager {
         BlockPos playerPos = player.getPosition();
         McaStructure best = null;
         BlockPos bestAnchor = null;
-        int bestMatches = 0;
+        McaBlueprintAssembler.MatchResult bestResult = null;
+        int bestScore = 0;
 
         for (McaStructure structure : McaStructureRegistry.all()) {
             for (int dx = -8; dx <= 8; dx += 4) {
                 for (int dz = -8; dz <= 8; dz += 4) {
                     BlockPos anchor = playerPos.add(dx, 0, dz);
-                    int matches = sampleMatches(player.world, structure, anchor);
-                    if (matches > bestMatches) {
-                        bestMatches = matches;
+                    McaBlueprintAssembler.MatchResult result = McaBlueprintAssembler.match(player.world, structure, anchor, 8);
+                    int score = result.getTotalMatches() + result.getMatchedLayers() * 4;
+                    if (result.isMultiLayerMatch() && score > bestScore) {
+                        bestScore = score;
+                        bestResult = result;
                         best = structure;
                         bestAnchor = anchor;
                     }
@@ -35,10 +38,12 @@ public final class McaBlueprintManager {
             }
         }
 
-        if (best == null || bestMatches < 8) {
+        if (best == null || bestResult == null || bestResult.getTotalMatches() < 8) {
             player.sendMessage(new TextComponentTranslation("blueprint.scan.none"));
         } else {
-            player.sendMessage(new TextComponentTranslation("blueprint.scan.found", best.getId(), best.getWidth(), best.getHeight(), best.getLength(), bestMatches));
+            player.sendMessage(new TextComponentTranslation("blueprint.scan.found", best.getId(), best.getWidth(), best.getHeight(), best.getLength(), bestResult.getTotalMatches()));
+            player.sendMessage(new TextComponentTranslation("blueprint.scan.layers",
+                    bestResult.getMatchedLayers(), bestResult.getTotalLayers()));
         }
     }
 

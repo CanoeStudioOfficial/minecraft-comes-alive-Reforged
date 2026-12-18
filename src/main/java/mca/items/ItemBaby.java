@@ -12,6 +12,7 @@ import mca.entity.data.PlayerSaveData;
 import mca.enums.EnumAgeState;
 import mca.enums.EnumDialogueType;
 import mca.enums.EnumGender;
+import mca.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.Entity;
@@ -29,6 +30,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import java.util.List;
+import java.util.UUID;
 
 public class ItemBaby extends Item {
     private boolean isMale;
@@ -84,12 +86,44 @@ public class ItemBaby extends Item {
 
                 PlayerSaveData playerData = PlayerSaveData.get(player);
                 child.set(EntityVillagerMCA.PARENTS, ParentData.create(player.getUniqueID(), playerData.getSpouseUUID(), player.getName(), playerData.getSpouseName()).toNBT());
+                NBTTagCompound tag = stack.getTagCompound();
+                long inheritanceSeed = world.rand.nextLong();
+                EntityVillagerMCA parent = null;
+                if (tag != null && tag.hasUniqueId("parentUUID")) {
+                    UUID parentUUID = tag.getUniqueId("parentUUID");
+                    parent = Util.getEntityByUUID(world, parentUUID, EntityVillagerMCA.class).orNull();
+                }
+                if (tag != null && tag.hasKey("ParentGenetics", 10)) {
+                    child.getGenetics().combine(tag.getCompoundTag("ParentGenetics"), null, inheritanceSeed);
+                } else if (parent != null) {
+                    child.getGenetics().combine(parent.getGenetics(), null, inheritanceSeed);
+                } else {
+                    child.getGenetics().randomize();
+                }
+                if (tag != null && tag.hasKey("ParentTraits", 10)) {
+                    child.getTraits().inherit(tag.getCompoundTag("ParentTraits"), inheritanceSeed);
+                } else if (parent != null) {
+                    child.getTraits().inherit(parent.getTraits());
+                } else {
+                    child.getTraits().randomize();
+                }
                 configureChild(child);
                 player.inventory.setInventorySlotContents(player.inventory.currentItem, ItemStack.EMPTY);
                 playerData.setBabyPresent(false);
 
                 // set proper dialogue type
                 child.getPlayerHistoryFor(player.getUniqueID()).setDialogueType(EnumDialogueType.CHILDP);
+                mca.entity.data.FamilyTree.get(world).registerLoadedVillager(child);
+                String motherName = parent == null ? playerData.getSpouseName() : parent.get(EntityVillagerMCA.VILLAGER_NAME);
+                if (motherName == null || motherName.isEmpty()) {
+                    motherName = player.getName();
+                }
+                mca.village.VillageManager.get(world).recordBirthForPlayer(player, motherName, player.getName());
+                mca.advancement.MCACriterionTriggers.triggerFamily(player);
+                EntityPlayer otherParent = world.getPlayerEntityByUUID(playerData.getSpouseUUID());
+                if (otherParent != null && otherParent != player) {
+                    mca.advancement.MCACriterionTriggers.triggerFamily(otherParent);
+                }
             }
         }
 
