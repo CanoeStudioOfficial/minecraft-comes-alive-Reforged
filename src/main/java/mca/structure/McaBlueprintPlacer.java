@@ -1,11 +1,13 @@
 package mca.structure;
 
+import mca.compat.RetroFutureCompat;
 import mca.core.MCA;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -162,8 +164,14 @@ public final class McaBlueprintPlacer {
                 entry.setInteger("x", block.pos.getX());
                 entry.setInteger("y", block.pos.getY());
                 entry.setInteger("z", block.pos.getZ());
-                entry.setString("block", block.state.getBlock().getRegistryName().toString());
-                entry.setInteger("meta", block.state.getBlock().getMetaFromState(block.state));
+                if (block.state != null) {
+                    entry.setTag("state", NBTUtil.writeBlockState(new NBTTagCompound(), block.state));
+                    net.minecraft.util.ResourceLocation name = block.state.getBlock().getRegistryName();
+                    if (name != null) {
+                        entry.setString("block", name.toString());
+                    }
+                    entry.setInteger("meta", block.state.getBlock().getMetaFromState(block.state));
+                }
                 list.appendTag(entry);
             }
         }
@@ -179,15 +187,21 @@ public final class McaBlueprintPlacer {
         NBTTagList list = tag.getTagList("blocks", 10);
         for (int i = list.tagCount() - 1; i >= 0; i--) {
             NBTTagCompound entry = list.getCompoundTagAt(i);
-            Block block = Block.getBlockFromName(entry.getString("block"));
-            if (block == null) {
+            IBlockState restoredState = null;
+            if (entry.hasKey("state", 10)) {
+                restoredState = NBTUtil.readBlockState(entry.getCompoundTag("state"));
+            }
+            if (restoredState == null) {
+                restoredState = RetroFutureCompat.resolveBlockState(entry.getString("block"), entry.getInteger("meta"));
+            }
+            if (restoredState == null) {
                 continue;
             }
             BlockPos pos = new BlockPos(entry.getInteger("x"), entry.getInteger("y"), entry.getInteger("z"));
             if (pos.getY() <= 0 || pos.getY() >= world.getHeight()) {
                 continue;
             }
-            world.setBlockState(pos, block.getStateFromMeta(entry.getInteger("meta")), 3);
+            world.setBlockState(pos, restoredState, 3);
             restored++;
         }
         return restored;

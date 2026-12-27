@@ -2796,6 +2796,7 @@ item.family_tree.name=族谱
 item.family_tree.tooltip=这本沉甸甸的书记载了每个村民的族谱。
 item.villager_tracker.name=村民追踪器
 item.villager_tracker.active=正在追踪%s
+item.villager_tracker.deceased=已死亡 - 最后已知位置
 item.villager_tracker.distance=~距离 %s 格
 item.villager_tracker.other_dimension=Last seen in %s.
 item.villager_tracker.tooltip=这个追踪器拥有与末影之眼相同的魔力，可以追踪大多数村民。只要您记得他们的名字。

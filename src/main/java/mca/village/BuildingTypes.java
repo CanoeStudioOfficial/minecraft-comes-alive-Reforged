@@ -401,29 +401,13 @@ public final class BuildingTypes {
     }
 
     private static Block resolveHighBlock(String highId) {
+        Block resolved = mca.compat.RetroFutureCompat.resolveBlock(highId, 0);
+        if (resolved != null) {
+            return resolved;
+        }
         String name = highId.startsWith("#") ? highId.substring(1) : highId;
         int colon = name.indexOf(':');
         String path = colon >= 0 ? name.substring(colon + 1) : name;
-        String namespace = colon >= 0 ? name.substring(0, colon) : "minecraft";
-        if ("minecraft".equals(namespace) || "mca".equals(namespace)) {
-            Block direct = lookup("minecraft", path);
-            if (direct != null) {
-                return direct;
-            }
-        }
-        String[] namespaces = {"retrofuturevillageandpillage", "retrofuturecore", "futuremc", "retrofuture"};
-        for (String candidate : namespaces) {
-            Block block = lookup(candidate, path);
-            if (block != null) {
-                return block;
-            }
-        }
-        if (!"minecraft".equals(namespace)) {
-            Block exact = lookup(namespace, path);
-            if (exact != null) {
-                return exact;
-            }
-        }
         return fallbackBlock(path);
     }
 

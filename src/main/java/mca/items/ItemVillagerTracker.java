@@ -34,6 +34,7 @@ public class ItemVillagerTracker extends Item {
     public static final String TAG_Y = "trackerY";
     public static final String TAG_Z = "trackerZ";
     public static final String TAG_DIM = "trackerDim";
+    public static final String TAG_ALIVE = "trackerAlive";
 
     public ItemVillagerTracker() {
         setMaxStackSize(1);
@@ -88,12 +89,23 @@ public class ItemVillagerTracker extends Item {
         } catch (IllegalArgumentException e) {
             return;
         }
+        mca.entity.data.VillagerTrackerManager.Entry tracked = mca.entity.data.VillagerTrackerManager.get(world).get(uuid);
+        if (tracked != null) {
+            tag.setString(TAG_NAME, tracked.name == null ? "" : tracked.name);
+            tag.setInteger(TAG_X, tracked.x);
+            tag.setInteger(TAG_Y, tracked.y);
+            tag.setInteger(TAG_Z, tracked.z);
+            tag.setInteger(TAG_DIM, tracked.dim);
+            tag.setBoolean(TAG_ALIVE, tracked.alive);
+            return;
+        }
         Entity target = findEntity(world, uuid);
         if (target != null) {
             tag.setInteger(TAG_X, MathHelper.floor(target.posX));
             tag.setInteger(TAG_Y, MathHelper.floor(target.posY));
             tag.setInteger(TAG_Z, MathHelper.floor(target.posZ));
             tag.setInteger(TAG_DIM, world.provider.getDimension());
+            tag.setBoolean(TAG_ALIVE, true);
         }
     }
 
@@ -124,6 +136,22 @@ public class ItemVillagerTracker extends Item {
         tag.setInteger(TAG_Y, MathHelper.floor(villager.posY));
         tag.setInteger(TAG_Z, MathHelper.floor(villager.posZ));
         tag.setInteger(TAG_DIM, villager.world.provider.getDimension());
+        tag.setBoolean(TAG_ALIVE, true);
+    }
+
+    public static void setTarget(ItemStack stack, UUID uuid, String name, int x, int y, int z, int dim, boolean alive) {
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null) {
+            tag = new NBTTagCompound();
+            stack.setTagCompound(tag);
+        }
+        tag.setString(TAG_UUID, uuid.toString());
+        tag.setString(TAG_NAME, name == null ? "" : name);
+        tag.setInteger(TAG_X, x);
+        tag.setInteger(TAG_Y, y);
+        tag.setInteger(TAG_Z, z);
+        tag.setInteger(TAG_DIM, dim);
+        tag.setBoolean(TAG_ALIVE, alive);
     }
 
     @SideOnly(Side.CLIENT)
@@ -133,6 +161,9 @@ public class ItemVillagerTracker extends Item {
         NBTTagCompound tag = stack.getTagCompound();
         if (tag != null && tag.hasKey(TAG_NAME)) {
             tooltip.add(TextFormatting.GREEN + MCA.getLocalizer().localize("item.villager_tracker.active", tag.getString(TAG_NAME)));
+            if (tag.hasKey(TAG_ALIVE) && !tag.getBoolean(TAG_ALIVE)) {
+                tooltip.add(TextFormatting.DARK_GRAY + MCA.getLocalizer().localize("item.villager_tracker.deceased"));
+            }
             if (tag.hasKey(TAG_X)) {
                 EntityPlayer player = Minecraft.getMinecraft().player;
                 if (player != null) {

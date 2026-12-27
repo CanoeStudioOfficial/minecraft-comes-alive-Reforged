@@ -118,6 +118,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     public static final DataParameter<Boolean> WIDOWED = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.BOOLEAN);
     public static final DataParameter<Integer> VILLAGE_ID = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.VARINT);
     public static final DataParameter<Integer> APPEARANCE_STYLE = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.VARINT);
+    public static final DataParameter<Integer> PANIC_TIMER = EntityDataManager.createKey(EntityVillagerMCA.class, DataSerializers.VARINT);
 
     private static final UUID TRAIT_SPEED_MODIFIER = UUID.fromString("e1f6c8e2-3c4d-4d5e-9a1b-7f2a6c3d8b01");
     private static final UUID TRAIT_DAMAGE_MODIFIER = UUID.fromString("e1f6c8e2-3c4d-4d5e-9a1b-7f2a6c3d8b02");
@@ -138,6 +139,9 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     private BlockPos home = BlockPos.ORIGIN;
     private int startingAge = 0;
     private float swingProgressTicks;
+    private float panicAnimationProgress;
+    private float panicAnimationProgressO;
+    private int panicAnimationHoldTicks;
     private ItemStack defaultMainHandStack = ItemStack.EMPTY;
     private VillagerRegistry.VillagerProfession defaultMainHandProfession;
     private VillagerRegistry.VillagerCareer defaultMainHandCareer;
@@ -245,6 +249,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         this.dataManager.register(WIDOWED, false);
         this.dataManager.register(VILLAGE_ID, 0);
         this.dataManager.register(APPEARANCE_STYLE, 0);
+        this.dataManager.register(PANIC_TIMER, 0);
         this.setSilent(false);
     }
 
@@ -514,6 +519,22 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         return interactionAnimationTicks;
     }
 
+    public void tickPanicAnimation(boolean panicking) {
+        panicAnimationProgressO = panicAnimationProgress;
+        if (panicking) {
+            panicAnimationHoldTicks = 35;
+        } else if (panicAnimationHoldTicks > 0) {
+            panicAnimationHoldTicks--;
+        }
+        float target = panicAnimationHoldTicks > 0 ? 1.0F : 0.0F;
+        float delta = MathHelper.clamp(target - panicAnimationProgress, -0.12F, 0.12F);
+        panicAnimationProgress = MathHelper.clamp(panicAnimationProgress + delta, 0.0F, 1.0F);
+    }
+
+    public float getPanicAnimationProgress(float partialTicks) {
+        return MathHelper.clamp(panicAnimationProgressO + (panicAnimationProgress - panicAnimationProgressO) * partialTicks, 0.0F, 1.0F);
+    }
+
     @Override
     public void onUpdate() {
         super.onUpdate();
@@ -532,8 +553,19 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         }
 
         if (this.isServerWorld()) {
+            if (ticksExisted % 20 == 0) {
+                mca.entity.data.VillagerTrackerManager.get(world).set(this);
+            }
+            boolean panicking = hurtTime > 0 || getRevengeTarget() != null
+                    || (isEntityAlive() && getHealth() < getMaxHealth() * 0.35F);
+            int panicTimer = get(PANIC_TIMER);
+            int nextPanicTimer = panicking ? 40 : Math.max(0, panicTimer - 1);
+            if (nextPanicTimer != panicTimer) {
+                set(PANIC_TIMER, nextPanicTimer);
+            }
             onEachServerUpdate();
         } else {
+            tickPanicAnimation(get(PANIC_TIMER) > 0);
             onEachClientUpdate();
         }
 
@@ -612,6 +644,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     @Override
     public void onDeath(@Nonnull DamageSource cause) {
         if (!world.isRemote) {
+            mca.entity.data.VillagerTrackerManager.get(world).markDead(this);
             String causeName = cause.getImmediateSource() == null ? cause.getDamageType() : cause.getImmediateSource().getName();
             if (MCA.getConfig().logVillagerDeaths) {
                 MCA.getLog().info("Villager death: " + get(VILLAGER_NAME) + ". Caused by: " + causeName + ". UUID: " + this.getUniqueID().toString());

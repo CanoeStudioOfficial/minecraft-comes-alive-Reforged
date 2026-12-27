@@ -27,13 +27,14 @@ public final class PlayerAppearanceTextureCache {
     }
 
     public static ResourceLocation getTexture(UUID uuid, AppearanceStyle style) {
-        String key = uuid + "|" + style.pack();
+        mca.enums.EnumGender gender = PlayerAppearanceClient.getGender(uuid);
+        String key = uuid + "|" + style.pack() + "|" + gender.getId();
         ResourceLocation cached = CACHE.get(key);
         if (cached != null) {
             return cached;
         }
         try {
-            BufferedImage image = compose(style);
+            BufferedImage image = compose(style, gender);
             if (image == null) {
                 return null;
             }
@@ -60,13 +61,16 @@ public final class PlayerAppearanceTextureCache {
         TEXTURES.clear();
     }
 
-    private static BufferedImage compose(AppearanceStyle style) {
+    private static BufferedImage compose(AppearanceStyle style, mca.enums.EnumGender gender) {
         BufferedImage canvas = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
-        String genderFolder = "male";
+        String genderFolder = AppearanceCatalog.getGenderFolder(gender);
         int toneCount = Math.max(1, AppearanceCatalog.getSkinToneCount());
         int tone = style.getSkinOverride() > 0 ? style.getSkinOverride() - 1 : 0;
         tone = Math.max(0, Math.min(toneCount - 1, tone));
         BufferedImage skin = readLayer("skin/" + genderFolder + "/" + tone + ".png");
+        if (skin == null) {
+            skin = readLayer("skin/" + ("male".equals(genderFolder) ? "female" : "male") + "/" + tone + ".png");
+        }
         if (skin == null) {
             return null;
         }
@@ -76,8 +80,8 @@ public final class PlayerAppearanceTextureCache {
         if (face != null) {
             drawPlain(canvas, face);
         }
-        int hairCount = Math.max(1, AppearanceCatalog.getHairCount(EnumGender.MALE));
-        BufferedImage hair = readLayer("hair/male/" + (style.getHair() % hairCount) + ".png");
+        int hairCount = Math.max(1, AppearanceCatalog.getHairCount(gender));
+        BufferedImage hair = readLayer("hair/" + genderFolder + "/" + (style.getHair() % hairCount) + ".png");
         if (hair != null) {
             drawColored(canvas, hair, 0x5A3A22);
         }
@@ -93,9 +97,9 @@ public final class PlayerAppearanceTextureCache {
             }
         }
         String clothingStyle = "normal";
-        String clothingFolder = AppearanceCatalog.resolveClothingFolder(clothingStyle, "male", "none");
-        int clothingCount = Math.max(1, AppearanceCatalog.getClothingCount(clothingStyle, "male", "none"));
-        BufferedImage clothing = readLayer("clothing/" + clothingStyle + "/male/" + clothingFolder
+        String clothingFolder = AppearanceCatalog.resolveClothingFolder(clothingStyle, genderFolder, "none");
+        int clothingCount = Math.max(1, AppearanceCatalog.getClothingCount(clothingStyle, genderFolder, "none"));
+        BufferedImage clothing = readLayer("clothing/" + clothingStyle + "/" + genderFolder + "/" + clothingFolder
                 + "/" + (style.getClothing() % clothingCount) + ".png");
         if (clothing != null) {
             drawPlain(canvas, clothing);

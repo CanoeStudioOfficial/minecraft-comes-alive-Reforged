@@ -144,11 +144,13 @@ public class EventHooks {
                 // 默认保留正版/原版皮肤：只同步主动设置过现代外观的玩家
                 if (mca.appearance.PlayerAppearanceData.hasCustomStyle(online)) {
                     NetMCA.INSTANCE.sendTo(new NetMCA.SyncPlayerAppearance(online.getUniqueID(),
-                            mca.appearance.PlayerAppearanceData.getPacked(online)), loggedIn);
+                            mca.appearance.PlayerAppearanceData.getPacked(online),
+                            mca.entity.data.PlayerSaveData.get(online).getGender().getId()), loggedIn);
                 }
                 if (online != loggedIn && mca.appearance.PlayerAppearanceData.hasCustomStyle(loggedIn)) {
                     NetMCA.INSTANCE.sendTo(new NetMCA.SyncPlayerAppearance(loggedIn.getUniqueID(),
-                            mca.appearance.PlayerAppearanceData.getPacked(loggedIn)), online);
+                            mca.appearance.PlayerAppearanceData.getPacked(loggedIn),
+                            mca.entity.data.PlayerSaveData.get(loggedIn).getGender().getId()), online);
                 }
             }
         }

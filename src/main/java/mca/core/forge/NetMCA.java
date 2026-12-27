@@ -3,6 +3,7 @@ package mca.core.forge;
 import io.netty.buffer.ByteBuf;
 import mca.client.gui.GuiInteract;
 import mca.client.gui.GuiStaffOfLife;
+import mca.client.gui.GuiVillagerTracker;
 import mca.client.gui.GuiWhistle;
 import mca.client.network.ClientMessageQueue;
 import mca.core.MCA;
@@ -98,6 +99,8 @@ public class NetMCA {
         INSTANCE.registerMessage(BuildingPolymorphHandler.class, BuildingPolymorph.class, 41, Side.CLIENT);
         INSTANCE.registerMessage(BuildingPolymorphConfirmHandler.class, BuildingPolymorphConfirm.class, 42, Side.SERVER);
         INSTANCE.registerMessage(EditorUpdateHandler.class, EditorUpdate.class, 43, Side.SERVER);
+        INSTANCE.registerMessage(TrackerListRequestHandler.class, TrackerListRequest.class, 44, Side.SERVER);
+        INSTANCE.registerMessage(TrackerListResponseHandler.class, TrackerListResponse.class, 45, Side.CLIENT);
     }
 
     @SideOnly(Side.CLIENT)
@@ -1284,8 +1287,9 @@ public class NetMCA {
             EntityPlayerMP player = ctx.getServerHandler().player;
             player.getServerWorld().addScheduledTask(() -> {
                 mca.appearance.PlayerAppearanceData.setPacked(player, message.style);
+                int gender = PlayerSaveData.get(player).getGender().getId();
                 NetMCA.INSTANCE.sendToAll(new SyncPlayerAppearance(player.getUniqueID(),
-                        mca.appearance.PlayerAppearanceData.getPacked(player)));
+                        mca.appearance.PlayerAppearanceData.getPacked(player), gender));
             });
             return null;
         }
@@ -1294,32 +1298,40 @@ public class NetMCA {
     public static class SyncPlayerAppearance implements IMessage {
         private UUID uuid;
         private int style;
+        private int gender;
 
         public SyncPlayerAppearance() {
         }
 
         public SyncPlayerAppearance(UUID uuid, int style) {
+            this(uuid, style, mca.enums.EnumGender.MALE.getId());
+        }
+
+        public SyncPlayerAppearance(UUID uuid, int style, int gender) {
             this.uuid = uuid;
             this.style = style;
+            this.gender = gender;
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
             ByteBufUtils.writeUTF8String(buf, uuid.toString());
             buf.writeInt(style);
+            buf.writeInt(gender);
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
             uuid = UUID.fromString(ByteBufUtils.readUTF8String(buf));
             style = buf.readInt();
+            gender = buf.readInt();
         }
     }
 
     public static class SyncPlayerAppearanceHandler implements IMessageHandler<SyncPlayerAppearance, IMessage> {
         @Override
         public IMessage onMessage(SyncPlayerAppearance message, MessageContext ctx) {
-            mca.client.render.PlayerAppearanceClient.setStyle(message.uuid, message.style);
+            mca.client.render.PlayerAppearanceClient.setStyle(message.uuid, message.style, message.gender);
             return null;
         }
     }
@@ -1376,13 +1388,109 @@ public class NetMCA {
                 if (entity instanceof EntityVillagerMCA) {
                     mca.items.ItemVillagerTracker.setTarget(stack, (EntityVillagerMCA) entity);
                 } else {
-                    NBTTagCompound tag = stack.getTagCompound();
-                    if (tag == null) {
-                        tag = new NBTTagCompound();
-                        stack.setTagCompound(tag);
+                    mca.entity.data.VillagerTrackerManager.Entry tracked = mca.entity.data.VillagerTrackerManager.get(player.world).get(message.uuid);
+                    if (tracked != null) {
+                        mca.items.ItemVillagerTracker.setTarget(stack, message.uuid, message.name, tracked.x, tracked.y, tracked.z, tracked.dim, tracked.alive);
+                    } else {
+                        NBTTagCompound tag = stack.getTagCompound();
+                        if (tag == null) {
+                            tag = new NBTTagCompound();
+                            stack.setTagCompound(tag);
+                        }
+                        tag.setString(mca.items.ItemVillagerTracker.TAG_UUID, message.uuid.toString());
+                        tag.setString(mca.items.ItemVillagerTracker.TAG_NAME, message.name == null ? "" : message.name);
                     }
-                    tag.setString(mca.items.ItemVillagerTracker.TAG_UUID, message.uuid.toString());
-                    tag.setString(mca.items.ItemVillagerTracker.TAG_NAME, message.name == null ? "" : message.name);
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class TrackerListRequest implements IMessage {
+        public TrackerListRequest() {
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+        }
+    }
+
+    public static class TrackerListRequestHandler implements IMessageHandler<TrackerListRequest, IMessage> {
+        @Override
+        public IMessage onMessage(TrackerListRequest message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                List<mca.entity.data.VillagerTrackerManager.Entry> entries =
+                        mca.entity.data.VillagerTrackerManager.get(player.world).getEntries();
+                NetMCA.INSTANCE.sendTo(new TrackerListResponse(entries), player);
+            });
+            return null;
+        }
+    }
+
+    public static class TrackerListResponse implements IMessage {
+        private List<mca.entity.data.VillagerTrackerManager.Entry> entries = new ArrayList<>();
+
+        public TrackerListResponse() {
+        }
+
+        public TrackerListResponse(List<mca.entity.data.VillagerTrackerManager.Entry> entries) {
+            this.entries = entries == null ? new ArrayList<>() : entries;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(entries.size());
+            for (mca.entity.data.VillagerTrackerManager.Entry entry : entries) {
+                ByteBufUtils.writeUTF8String(buf, entry.uuid.toString());
+                ByteBufUtils.writeUTF8String(buf, entry.name == null ? "" : entry.name);
+                ByteBufUtils.writeUTF8String(buf, entry.profession == null ? "" : entry.profession);
+                buf.writeInt(entry.x);
+                buf.writeInt(entry.y);
+                buf.writeInt(entry.z);
+                buf.writeInt(entry.dim);
+                buf.writeBoolean(entry.alive);
+                buf.writeBoolean(entry.child);
+                buf.writeLong(entry.lastSeen);
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            int size = buf.readInt();
+            entries = new ArrayList<>(Math.max(0, Math.min(size, 16384)));
+            for (int i = 0; i < size; i++) {
+                mca.entity.data.VillagerTrackerManager.Entry entry = new mca.entity.data.VillagerTrackerManager.Entry();
+                try {
+                    entry.uuid = UUID.fromString(ByteBufUtils.readUTF8String(buf));
+                } catch (IllegalArgumentException e) {
+                    entry.uuid = new UUID(0L, 0L);
+                }
+                entry.name = ByteBufUtils.readUTF8String(buf);
+                entry.profession = ByteBufUtils.readUTF8String(buf);
+                entry.x = buf.readInt();
+                entry.y = buf.readInt();
+                entry.z = buf.readInt();
+                entry.dim = buf.readInt();
+                entry.alive = buf.readBoolean();
+                entry.child = buf.readBoolean();
+                entry.lastSeen = buf.readLong();
+                entries.add(entry);
+            }
+        }
+    }
+
+    public static class TrackerListResponseHandler implements IMessageHandler<TrackerListResponse, IMessage> {
+        @Override
+        public IMessage onMessage(TrackerListResponse message, MessageContext ctx) {
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+                if (screen instanceof GuiVillagerTracker) {
+                    ((GuiVillagerTracker) screen).onTrackerEntries(message.entries);
                 }
             });
             return null;

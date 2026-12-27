@@ -1,6 +1,8 @@
 package mca.client.render;
 
+import mca.client.gui.GuiVillagerEditor;
 import mca.client.model.ModelVillagerMCA;
+import mca.core.MCA;
 import mca.entity.EntityVillagerMCA;
 import mca.enums.EnumGender;
 import net.minecraft.client.Minecraft;
@@ -30,6 +32,10 @@ public class RenderVillagerMCA<T extends EntityVillagerMCA> extends RenderBiped<
         if (villager.isChild()) {
             float scaleForAge = villager.getRenderScaleForAge();
             GlStateManager.scale(scaleForAge, scaleForAge, scaleForAge);
+            if (!villager.isRiding()) {
+                // 对应 26.2 applyBodyScale：婴儿趴卧姿态抬升身体中心。
+                GlStateManager.translate(0.0F, 0.6F, 0.0F);
+            }
         }
 
         float horizontal = villager.getTraits().getHorizontalScaleFactor() * villager.getGenetics().getHorizontalScaleFactor();
@@ -45,6 +51,9 @@ public class RenderVillagerMCA<T extends EntityVillagerMCA> extends RenderBiped<
 
     @Override
     public void doRender(EntityVillagerMCA villager, double x, double y, double z, float entityYaw, float partialTicks) {
+        if (this.mainModel instanceof ModelVillagerMCA) {
+            ((ModelVillagerMCA) this.mainModel).setPartialTicks(partialTicks);
+        }
         int animation = villager.getInteractionAnimation();
         int animationTicks = villager.getInteractionAnimationTicks();
         if (animation == 0 || animationTicks <= 0) {
@@ -148,8 +157,15 @@ public class RenderVillagerMCA<T extends EntityVillagerMCA> extends RenderBiped<
 
     @Override
     protected boolean canRenderName(EntityVillagerMCA entity) {
-        float distance = Minecraft.getMinecraft().player.getDistance(entity);
-        return distance < 5F;
+        net.minecraft.client.entity.EntityPlayerSP player = Minecraft.getMinecraft().player;
+        if (player == null) {
+            return false;
+        }
+        return entity.hasCustomName()
+                && MCA.getConfig().showNameTags
+                && !(Minecraft.getMinecraft().currentScreen instanceof GuiVillagerEditor)
+                && player.getDistance(entity) < MCA.getConfig().nameTagDistance
+                && !entity.isInvisibleToPlayer(player);
     }
 
     public static void drawTexturedRectangle(ResourceLocation texture, int x, int y, int u, int v, int width, int height)

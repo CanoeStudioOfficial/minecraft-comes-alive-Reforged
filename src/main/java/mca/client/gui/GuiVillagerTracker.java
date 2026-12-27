@@ -4,11 +4,13 @@ import mca.client.gui.component.McaModernButton;
 import mca.core.MCA;
 import mca.core.forge.NetMCA;
 import mca.entity.EntityVillagerMCA;
+import mca.entity.data.VillagerTrackerManager;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
@@ -20,13 +22,14 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 26.2 风格村民追踪器：搜索、滚动列表、距离/方向卡片与动画。
+ * 26.2 风格村民追踪器：从服务端全局 VillagerTrackerManager 获取所有已记录村民
+ * （包含未加载区块与已死亡村民），支持搜索、滚动列表、距离/方向卡片与动画。
  */
 @SideOnly(Side.CLIENT)
 public class GuiVillagerTracker extends GuiScreen {
     private final EntityPlayer player;
-    private final List<EntityVillagerMCA> allVillagers = new ArrayList<>();
-    private final List<EntityVillagerMCA> villagers = new ArrayList<>();
+    private final List<VillagerTrackerManager.Entry> allEntries = new ArrayList<>();
+    private final List<VillagerTrackerManager.Entry> entries = new ArrayList<>();
     private int selected = -1;
     private int scrollOffset;
     private GuiTextField searchField;
@@ -50,7 +53,7 @@ public class GuiVillagerTracker extends GuiScreen {
         panelRight = width - panelLeft;
         panelTop = 8;
         panelBottom = height - 8;
-        listTop = panelTop + 46;
+        listTop = panelTop + 54;
         listBottom = panelBottom - 30;
         rowsVisible = Math.max(1, (listBottom - listTop) / rowHeight);
     }
@@ -59,20 +62,21 @@ public class GuiVillagerTracker extends GuiScreen {
     public void initGui() {
         Keyboard.enableRepeatEvents(true);
         computeLayout();
-        allVillagers.clear();
+        allEntries.clear();
+        // 先用当前已加载村民提供即时列表，随后由服务端返回全局存档数据覆盖。
         for (Entity entity : mc.world.loadedEntityList) {
             if (entity instanceof EntityVillagerMCA) {
-                allVillagers.add((EntityVillagerMCA) entity);
+                allEntries.add(snapshot((EntityVillagerMCA) entity));
             }
         }
-        allVillagers.sort(Comparator.comparingDouble(v -> v.getDistanceSq(player)));
+        sortEntries();
         if (searchField == null) {
-            searchField = new GuiTextField(1, fontRenderer, panelLeft + 10, panelTop + 30, panelRight - panelLeft - 20, 14);
+            searchField = new GuiTextField(1, fontRenderer, panelLeft + 10, panelTop + 38, panelRight - panelLeft - 20, 14);
             searchField.setMaxStringLength(32);
             searchField.setFocused(true);
         } else {
             searchField.x = panelLeft + 10;
-            searchField.y = panelTop + 30;
+            searchField.y = panelTop + 38;
             searchField.width = panelRight - panelLeft - 20;
         }
         buttonList.clear();
@@ -80,21 +84,64 @@ public class GuiVillagerTracker extends GuiScreen {
         buttonList.add(exitButton);
         applyFilter();
         openedAt = System.currentTimeMillis();
+        NetMCA.INSTANCE.sendToServer(new NetMCA.TrackerListRequest());
+    }
+
+    private VillagerTrackerManager.Entry snapshot(EntityVillagerMCA villager) {
+        VillagerTrackerManager.Entry entry = new VillagerTrackerManager.Entry();
+        entry.uuid = villager.getUniqueID();
+        entry.name = villager.get(EntityVillagerMCA.VILLAGER_NAME);
+        entry.profession = VillagerTrackerManager.resolveProfession(villager);
+        entry.x = MathHelper.floor(villager.posX);
+        entry.y = MathHelper.floor(villager.posY);
+        entry.z = MathHelper.floor(villager.posZ);
+        entry.dim = villager.world.provider.getDimension();
+        entry.alive = villager.isEntityAlive();
+        entry.child = villager.isChild();
+        entry.lastSeen = villager.world.getTotalWorldTime();
+        return entry;
+    }
+
+    public void onTrackerEntries(List<VillagerTrackerManager.Entry> serverEntries) {
+        allEntries.clear();
+        if (serverEntries != null) {
+            for (VillagerTrackerManager.Entry entry : serverEntries) {
+                if (entry != null) {
+                    allEntries.add(entry);
+                }
+            }
+        }
+        sortEntries();
+        applyFilter();
+    }
+
+    private void sortEntries() {
+        int dimension = player.world.provider.getDimension();
+        allEntries.sort(Comparator
+                .comparing((VillagerTrackerManager.Entry e) -> !e.alive)
+                .thenComparing(e -> e.dim != dimension)
+                .thenComparingDouble(e -> e.dim == dimension ? distanceSq(e) : Double.MAX_VALUE)
+                .thenComparing(e -> e.name == null ? "" : e.name, String.CASE_INSENSITIVE_ORDER));
+    }
+
+    private double distanceSq(VillagerTrackerManager.Entry entry) {
+        double dx = entry.x + 0.5D - player.posX;
+        double dy = entry.y + 0.5D - player.posY;
+        double dz = entry.z + 0.5D - player.posZ;
+        return dx * dx + dy * dy + dz * dz;
     }
 
     private void applyFilter() {
-        villagers.clear();
+        entries.clear();
         String query = searchField == null ? "" : searchField.getText().trim().toLowerCase();
-        for (EntityVillagerMCA villager : allVillagers) {
-            if (!villager.isEntityAlive()) {
-                continue;
-            }
-            String name = villager.get(EntityVillagerMCA.VILLAGER_NAME);
-            if (query.isEmpty() || name.toLowerCase().contains(query)) {
-                villagers.add(villager);
+        for (VillagerTrackerManager.Entry entry : allEntries) {
+            String name = entry.name == null ? "" : entry.name;
+            String profession = entry.profession == null ? "" : entry.profession;
+            if (query.isEmpty() || name.toLowerCase().contains(query) || profession.toLowerCase().contains(query)) {
+                entries.add(entry);
             }
         }
-        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, villagers.size() - rowsVisible)));
+        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, entries.size() - rowsVisible)));
     }
 
     @Override
@@ -108,7 +155,7 @@ public class GuiVillagerTracker extends GuiScreen {
         if (searchField != null) {
             searchField.updateCursorCounter();
         }
-        allVillagers.sort(Comparator.comparingDouble(v -> v.getDistanceSq(player)));
+        sortEntries();
     }
 
     @Override
@@ -123,7 +170,7 @@ public class GuiVillagerTracker extends GuiScreen {
             return -1;
         }
         int index = (mouseY - listTop) / rowHeight + scrollOffset;
-        return index >= 0 && index < villagers.size() ? index : -1;
+        return index >= 0 && index < entries.size() ? index : -1;
     }
 
     @Override
@@ -136,8 +183,8 @@ public class GuiVillagerTracker extends GuiScreen {
             int index = rowAt(mouseX, mouseY);
             if (index >= 0) {
                 selected = index;
-                EntityVillagerMCA villager = villagers.get(index);
-                NetMCA.INSTANCE.sendToServer(new NetMCA.SetTrackerTarget(villager.getUniqueID(), villager.get(EntityVillagerMCA.VILLAGER_NAME)));
+                VillagerTrackerManager.Entry entry = entries.get(index);
+                NetMCA.INSTANCE.sendToServer(new NetMCA.SetTrackerTarget(entry.uuid, entry.name));
                 mc.displayGuiScreen(null);
             }
         }
@@ -148,7 +195,7 @@ public class GuiVillagerTracker extends GuiScreen {
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
         if (wheel != 0) {
-            scrollOffset = Math.max(0, Math.min(Math.max(0, villagers.size() - rowsVisible),
+            scrollOffset = Math.max(0, Math.min(Math.max(0, entries.size() - rowsVisible),
                     scrollOffset + (wheel > 0 ? -1 : 1)));
         }
     }
@@ -160,7 +207,7 @@ public class GuiVillagerTracker extends GuiScreen {
             return;
         }
         if (keyCode == Keyboard.KEY_DOWN) {
-            scrollOffset = Math.min(Math.max(0, villagers.size() - rowsVisible), scrollOffset + 1);
+            scrollOffset = Math.min(Math.max(0, entries.size() - rowsVisible), scrollOffset + 1);
             return;
         }
         if (keyCode == Keyboard.KEY_UP) {
@@ -201,8 +248,8 @@ public class GuiVillagerTracker extends GuiScreen {
         listBottom = panelBottom - 30;
         rowsVisible = Math.max(1, (listBottom - listTop) / rowHeight);
 
-        if (villagers.isEmpty()) {
-            drawCenteredString(fontRenderer, allVillagers.isEmpty()
+        if (entries.isEmpty()) {
+            drawCenteredString(fontRenderer, allEntries.isEmpty()
                             ? MCA.getLocalizer().localize("item.villager_tracker.no_villagers")
                             : MCA.getLocalizer().localize("gui.tracker.no_results"),
                     width / 2, (listTop + listBottom) / 2, 0xFF8FA8BD);
@@ -211,10 +258,10 @@ public class GuiVillagerTracker extends GuiScreen {
             McaUi.enableScissor(panelLeft + 4, listTop, panelRight - panelLeft - 8, listBottom - listTop);
             for (int local = 0; local < rowsVisible; local++) {
                 int index = scrollOffset + local;
-                if (index >= villagers.size()) {
+                if (index >= entries.size()) {
                     break;
                 }
-                EntityVillagerMCA villager = villagers.get(index);
+                VillagerTrackerManager.Entry entry = entries.get(index);
                 int y = listTop + local * rowHeight;
                 boolean hovered = index == hoveredRow;
                 int cardLeft = panelLeft + 8;
@@ -222,33 +269,56 @@ public class GuiVillagerTracker extends GuiScreen {
                 McaUi.card(cardLeft, y + 1 + (int) ((1.0F - appear) * 6), cardRight, y + rowHeight - 3 + (int) ((1.0F - appear) * 6),
                         hovered, index == selected, McaUi.ACCENT_BLUE);
                 int textY = y + 5;
-                String name = villager.get(EntityVillagerMCA.VILLAGER_NAME);
+                String name = entry.name == null ? "" : entry.name;
                 if (name.isEmpty()) {
                     name = MCA.getLocalizer().localize("gui.whistle.unknown");
                 }
+                int nameColor = !entry.alive ? 0xFF8C98A4 : hovered ? 0xFFFFE9A8 : 0xFFE6EEF4;
                 fontRenderer.drawStringWithShadow(fontRenderer.trimStringToWidth(name, cardRight - cardLeft - 120),
-                        cardLeft + 8, textY, hovered ? 0xFFFFE9A8 : 0xFFE6EEF4);
-                double dist = Math.sqrt(villager.getDistanceSq(player));
-                String distance = String.format("%.0fm", dist);
-                fontRenderer.drawString(distance, cardRight - 10 - fontRenderer.getStringWidth(distance), textY, distanceColor(dist));
-                // 方向箭头
-                double dx = villager.posX - player.posX;
-                double dz = villager.posZ - player.posZ;
-                double angle = Math.atan2(dx, -dz);
-                int arrowX = cardRight - 68;
-                drawDirectionArrow(arrowX, y + rowHeight / 2 - 1, angle, 0xFFAAB7C4);
-                String status = villager.isChild() ? MCA.getLocalizer().localize("gui.editor.child")
-                        : villager.getProfessionForge() == null ? "" : villager.getProfessionForge().getRegistryName() == null ? ""
-                        : villager.getProfessionForge().getRegistryName().getPath();
+                        cardLeft + 8, textY, nameColor);
+                boolean sameDimension = entry.dim == player.world.provider.getDimension();
+                double dist = sameDimension ? Math.sqrt(distanceSq(entry)) : -1.0D;
+                String distance = sameDimension ? String.format("%.0fm", dist)
+                        : dimensionName(entry.dim);
+                int distanceColor = !entry.alive ? 0xFF7C8A99 : sameDimension ? distanceColor(dist) : 0xFFB58FE6;
+                fontRenderer.drawString(distance, cardRight - 10 - fontRenderer.getStringWidth(distance), textY, distanceColor);
+                if (sameDimension) {
+                    double dx = entry.x + 0.5D - player.posX;
+                    double dz = entry.z + 0.5D - player.posZ;
+                    double angle = Math.atan2(dx, -dz);
+                    drawDirectionArrow(cardRight - 68, y + rowHeight / 2 - 1, angle, entry.alive ? 0xFFAAB7C4 : 0xFF5D6874);
+                }
+                String status;
+                if (!entry.alive) {
+                    status = MCA.getLocalizer().localize("item.villager_tracker.deceased");
+                } else if (entry.child) {
+                    status = MCA.getLocalizer().localize("gui.editor.child");
+                } else {
+                    status = entry.profession == null ? "" : entry.profession;
+                }
                 if (!status.isEmpty()) {
-                    fontRenderer.drawString(fontRenderer.trimStringToWidth(status, 58), cardLeft + 8, textY + 10, 0xFF7C8A99);
+                    fontRenderer.drawString(fontRenderer.trimStringToWidth(status, 70), cardLeft + 8, textY + 10,
+                            entry.alive ? 0xFF7C8A99 : 0xFFB06C6C);
                 }
             }
             McaUi.disableScissor();
-            McaUi.scrollbar(panelRight - 7, listTop, listBottom, scrollOffset, rowsVisible, villagers.size());
+            McaUi.scrollbar(panelRight - 7, listTop, listBottom, scrollOffset, rowsVisible, entries.size());
         }
-        drawCenteredString(fontRenderer, villagers.size() + " / " + allVillagers.size(), width / 2, panelBottom - 20, 0xFF6F7F8F);
+        drawCenteredString(fontRenderer, entries.size() + " / " + allEntries.size(), width / 2, panelBottom - 20, 0xFF6F7F8F);
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    private String dimensionName(int dimension) {
+        if (dimension == -1) {
+            return "Nether";
+        }
+        if (dimension == 1) {
+            return "The End";
+        }
+        if (dimension == 0) {
+            return "Overworld";
+        }
+        return "DIM " + dimension;
     }
 
     private int distanceColor(double dist) {

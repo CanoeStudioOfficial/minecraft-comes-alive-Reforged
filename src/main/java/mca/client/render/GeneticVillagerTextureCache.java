@@ -20,7 +20,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -31,7 +32,7 @@ import java.util.Map;
 public final class GeneticVillagerTextureCache {
     private static final int SIZE = 64;
     private static final int MAX_CACHE = 2048;
-    private static final Map<String, ResourceLocation> CACHE = new HashMap<>();
+    private static final LinkedHashMap<String, ResourceLocation> CACHE = new LinkedHashMap<>(256, 0.75F, true);
     private static boolean reloadListenerRegistered;
 
     private GeneticVillagerTextureCache() {
@@ -59,7 +60,7 @@ public final class GeneticVillagerTextureCache {
                 return villager.getTextureResourceLocation();
             }
             if (CACHE.size() >= MAX_CACHE) {
-                CACHE.clear();
+                retireOldTextures(128);
             }
             ResourceLocation generated = Minecraft.getMinecraft().getTextureManager()
                     .getDynamicTextureLocation("mca_villager_appearance", new DynamicTexture(image));
@@ -369,6 +370,28 @@ public final class GeneticVillagerTextureCache {
         return value < 0 ? 0 : Math.min(value, 255);
     }
 
+    private static void retireOldTextures(int count) {
+        Iterator<Map.Entry<String, ResourceLocation>> iterator = CACHE.entrySet().iterator();
+        int retired = 0;
+        while (iterator.hasNext() && retired < count) {
+            ResourceLocation location = iterator.next().getValue();
+            iterator.remove();
+            if (location != null) {
+                Minecraft.getMinecraft().getTextureManager().deleteTexture(location);
+            }
+            retired++;
+        }
+    }
+
+    public static void clearCache() {
+        for (ResourceLocation location : CACHE.values()) {
+            if (location != null) {
+                Minecraft.getMinecraft().getTextureManager().deleteTexture(location);
+            }
+        }
+        CACHE.clear();
+    }
+
     private static void ensureReloadListener() {
         if (reloadListenerRegistered) {
             return;
@@ -378,8 +401,9 @@ public final class GeneticVillagerTextureCache {
             ((IReloadableResourceManager) resourceManager).registerReloadListener(new IResourceManagerReloadListener() {
                 @Override
                 public void onResourceManagerReload(IResourceManager manager) {
-                    CACHE.clear();
+                    clearCache();
                     AppearanceCatalog.clearCache();
+                    PlayerAppearanceTextureCache.clear();
                 }
             });
         }

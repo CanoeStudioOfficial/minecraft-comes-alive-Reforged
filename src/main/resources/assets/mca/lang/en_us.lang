@@ -6509,6 +6509,7 @@ item.family_tree.name=Family Tree
 item.family_tree.tooltip=This extremely thick book contains the family tree of every villager ever alive.
 item.villager_tracker.name=Villager Tracker
 item.villager_tracker.active=Tracking %s.
+item.villager_tracker.deceased=Deceased - last known location
 item.villager_tracker.distance=~%s blocks away.
 item.villager_tracker.other_dimension=Last seen in %s.
 item.villager_tracker.tooltip=Powered by the same magic as ender eyes, this tracker can track most villagers. Assuming you remember their name.

@@ -5,12 +5,14 @@ import mca.entity.EntityZombieVillagerMCA;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderBiped;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.entity.layers.LayerHeldItem;
 import net.minecraft.util.ResourceLocation;
 
 public class RenderZombieVillagerMCA extends RenderBiped<EntityZombieVillagerMCA> {
     public RenderZombieVillagerMCA(RenderManager manager) {
         super(manager, new ModelZombieVillagerMCA(), 0.5F);
         this.addLayer(new LayerZombieVillagerMCAArmor(this));
+        this.addLayer(new LayerHeldItem(this));
     }
 
     @Override

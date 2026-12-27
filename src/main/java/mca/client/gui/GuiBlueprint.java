@@ -1185,6 +1185,10 @@ public class GuiBlueprint extends GuiScreen {
         if ("#mca:town_center".equals(key)) {
             return new ItemStack(net.minecraft.init.Blocks.EMERALD_BLOCK);
         }
+        ItemStack highVersion = mca.compat.RetroFutureCompat.resolveItemStack(key);
+        if (highVersion != null && !highVersion.isEmpty()) {
+            return highVersion;
+        }
         Block block = Block.getBlockFromName(key);
         if (block != null && block != net.minecraft.init.Blocks.AIR) {
             return new ItemStack(block);

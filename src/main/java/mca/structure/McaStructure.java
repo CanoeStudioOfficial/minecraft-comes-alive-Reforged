@@ -1,11 +1,15 @@
 package mca.structure;
 
+import mca.compat.RetroFutureCompat;
+import mca.core.MCA;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** A compact, runtime-ready building definition exported from an old MCEdit schematic. */
 public final class McaStructure {
@@ -71,6 +75,7 @@ public final class McaStructure {
                 return resolvedBlocks;
             }
 
+            Set<String> unresolved = new HashSet<>();
             for (List<Integer> entry : blocks) {
                 if (entry == null || entry.size() < 5) {
                     continue;
@@ -78,15 +83,23 @@ public final class McaStructure {
 
                 int paletteIndex = entry.get(3);
                 if (paletteIndex < 0 || paletteIndex >= palette.size()) {
-                    throw new IllegalStateException("Invalid palette index in structure " + id + ": " + paletteIndex);
+                    if (unresolved.add("#" + paletteIndex)) {
+                        MCA.getLog().warn("Skipping invalid palette index {} in structure {}", paletteIndex, id);
+                    }
+                    continue;
                 }
 
-                Block block = Block.getBlockFromName(palette.get(paletteIndex));
-                if (block == null) {
-                    throw new IllegalStateException("Unknown block in structure " + id + ": " + palette.get(paletteIndex));
+                String paletteEntry = palette.get(paletteIndex);
+                int legacyMeta = entry.get(4) == null ? 0 : entry.get(4);
+                IBlockState state = RetroFutureCompat.resolveBlockState(paletteEntry, legacyMeta);
+                if (state == null) {
+                    if (unresolved.add(paletteEntry)) {
+                        MCA.getLog().warn("Skipping unresolved block '{}' in structure {}", paletteEntry, id);
+                    }
+                    continue;
                 }
 
-                resolvedBlocks.add(new ResolvedBlock(entry.get(0), entry.get(1), entry.get(2), block, entry.get(4)));
+                resolvedBlocks.add(new ResolvedBlock(entry.get(0), entry.get(1), entry.get(2), state));
             }
         }
         return resolvedBlocks;
@@ -96,15 +109,17 @@ public final class McaStructure {
         private final int x;
         private final int y;
         private final int z;
+        private final IBlockState state;
         private final Block block;
         private final int meta;
 
-        private ResolvedBlock(int x, int y, int z, Block block, int meta) {
+        private ResolvedBlock(int x, int y, int z, IBlockState state) {
             this.x = x;
             this.y = y;
             this.z = z;
-            this.block = block;
-            this.meta = meta;
+            this.state = state;
+            this.block = state.getBlock();
+            this.meta = block.getMetaFromState(state);
         }
 
         public int getX() {
@@ -119,8 +134,12 @@ public final class McaStructure {
             return z;
         }
 
+        public Block getBlock() {
+            return block;
+        }
+
         public IBlockState getState() {
-            return block.getStateFromMeta(meta);
+            return state;
         }
 
         public boolean matches(IBlockState actual) {
