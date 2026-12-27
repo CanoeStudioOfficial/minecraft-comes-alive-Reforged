@@ -195,19 +195,24 @@ public class GuiDestiny extends GuiScreen {
         }
     }
 
+    private String formatOr(String key, String fallbackKey) {
+        String localized = I18n.format(key);
+        if (localized.equals(key)) {
+            return I18n.format(fallbackKey);
+        }
+        return localized;
+    }
+
     private void chooseDestination(int index) {
         if (index < 0 || index >= DESTINATIONS.length) {
             return;
         }
         chosen = DESTINATIONS[index];
         story.clear();
-        story.add(I18n.format("destiny.story.reason/1"));
-        story.add(I18n.format("destiny.story.travelling/1"));
+        story.add(formatOr("destiny.story.reason/1", "gui.destiny.story.reason"));
+        story.add(formatOr("destiny.story.travelling/1", "gui.destiny.story.travel"));
         String key = "destiny.story." + chosen.key + "/1";
-        String localized = I18n.format(key);
-        if (localized.equals(key)) {
-            localized = I18n.format("gui.label.destiny") + ": " + I18n.format("gui.button.destiny." + chosen.key);
-        }
+        String localized = formatOr(key, chosen.descKey);
         story.add(localized);
         storyIndex = 0;
         storyLineAt = System.currentTimeMillis();

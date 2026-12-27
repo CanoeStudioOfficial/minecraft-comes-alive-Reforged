@@ -175,6 +175,11 @@ public final class Config implements Serializable {
         return config;
     }
 
+    /** 配置界面保存后重新读取全部字段。 */
+    public void reload() {
+        addConfigValues();
+    }
+
     public List<IConfigElement> getCategories() {
         List<IConfigElement> elements = new ArrayList<>();
 

@@ -97,6 +97,7 @@ public class NetMCA {
         INSTANCE.registerMessage(BlueprintActionHandler.class, BlueprintAction.class, 40, Side.SERVER);
         INSTANCE.registerMessage(BuildingPolymorphHandler.class, BuildingPolymorph.class, 41, Side.CLIENT);
         INSTANCE.registerMessage(BuildingPolymorphConfirmHandler.class, BuildingPolymorphConfirm.class, 42, Side.SERVER);
+        INSTANCE.registerMessage(EditorUpdateHandler.class, EditorUpdate.class, 43, Side.SERVER);
     }
 
     @SideOnly(Side.CLIENT)
@@ -2094,6 +2095,138 @@ public class NetMCA {
             player.getServerWorld().addScheduledTask(() -> mca.structure.BlueprintServer.handlePolymorphConfirm(
                     player, message.scanPos, message.action, message.expectedId, message.chosenType));
             return null;
+        }
+    }
+
+    /** 村民编辑器完整更新：一次同步姓名/性别/感染/职业/外观/基因/特质/性格/心情。 */
+    public static class EditorUpdate implements IMessage {
+        private UUID targetUUID;
+        private String name;
+        private int gender;
+        private boolean infected;
+        private String texture;
+        private String profession;
+        private int appearanceStyle;
+        private NBTTagCompound genetics;
+        private NBTTagCompound traits;
+        private String personality;
+        private int mood;
+        private int growingAge;
+
+        public EditorUpdate() {
+        }
+
+        public EditorUpdate(UUID targetUUID, String name, int gender, boolean infected, String texture,
+                            String profession, int appearanceStyle, NBTTagCompound genetics,
+                            NBTTagCompound traits, String personality, int mood, int growingAge) {
+            this.targetUUID = targetUUID;
+            this.name = name;
+            this.gender = gender;
+            this.infected = infected;
+            this.texture = texture;
+            this.profession = profession;
+            this.appearanceStyle = appearanceStyle;
+            this.genetics = genetics;
+            this.traits = traits;
+            this.personality = personality;
+            this.mood = mood;
+            this.growingAge = growingAge;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, targetUUID.toString());
+            ByteBufUtils.writeUTF8String(buf, name == null ? "" : name);
+            buf.writeInt(gender);
+            buf.writeBoolean(infected);
+            ByteBufUtils.writeUTF8String(buf, texture == null ? "" : texture);
+            ByteBufUtils.writeUTF8String(buf, profession == null ? "" : profession);
+            buf.writeInt(appearanceStyle);
+            ByteBufUtils.writeTag(buf, genetics == null ? new NBTTagCompound() : genetics);
+            ByteBufUtils.writeTag(buf, traits == null ? new NBTTagCompound() : traits);
+            ByteBufUtils.writeUTF8String(buf, personality == null ? "unassigned" : personality);
+            buf.writeInt(mood);
+            buf.writeInt(growingAge);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            targetUUID = UUID.fromString(ByteBufUtils.readUTF8String(buf));
+            name = ByteBufUtils.readUTF8String(buf);
+            gender = buf.readInt();
+            infected = buf.readBoolean();
+            texture = ByteBufUtils.readUTF8String(buf);
+            profession = ByteBufUtils.readUTF8String(buf);
+            appearanceStyle = buf.readInt();
+            genetics = ByteBufUtils.readTag(buf);
+            traits = ByteBufUtils.readTag(buf);
+            personality = ByteBufUtils.readUTF8String(buf);
+            mood = buf.readInt();
+            growingAge = buf.readInt();
+        }
+    }
+
+    public static class EditorUpdateHandler implements IMessageHandler<EditorUpdate, IMessage> {
+        @Override
+        public IMessage onMessage(EditorUpdate message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> {
+                EntityVillagerMCA villager = null;
+                for (Entity entity : player.world.loadedEntityList) {
+                    if (entity instanceof EntityVillagerMCA && entity.getUniqueID().equals(message.targetUUID)) {
+                        villager = (EntityVillagerMCA) entity;
+                        break;
+                    }
+                }
+                if (villager == null) {
+                    return;
+                }
+                if (message.name != null && !message.name.trim().isEmpty()) {
+                    villager.set(EntityVillagerMCA.VILLAGER_NAME, message.name.trim());
+                }
+                villager.setGender(genderById(message.gender));
+                villager.set(EntityVillagerMCA.IS_INFECTED, message.infected);
+                if (message.texture != null) {
+                    villager.set(EntityVillagerMCA.TEXTURE, message.texture);
+                }
+                villager.setAppearanceStyle(message.appearanceStyle);
+                villager.getGenetics().setCompound(message.genetics == null ? new NBTTagCompound() : message.genetics);
+                villager.onGeneticsChanged();
+                villager.set(EntityVillagerMCA.TRAITS, message.traits == null ? new NBTTagCompound() : message.traits);
+                villager.onTraitChanged(null, false);
+                villager.setPersonality(mca.entity.ai.Personality.getById(message.personality));
+                villager.setMoodValue(message.mood);
+                villager.setGrowingAge(message.growingAge);
+                if (message.profession != null && !message.profession.isEmpty()) {
+                    boolean applied = false;
+                    for (Map.Entry<ResourceLocation, VillagerRegistry.VillagerProfession> professionEntry : ProfessionsMCA.registry.getEntries()) {
+                        List<VillagerRegistry.VillagerCareer> careers = ObfuscationReflectionHelper.getPrivateValue(
+                                VillagerRegistry.VillagerProfession.class, professionEntry.getValue(), 3);
+                        for (int i = 0; i < careers.size(); i++) {
+                            if (careers.get(i).getName().equals(message.profession)) {
+                                villager.setProfession(professionEntry.getValue());
+                                villager.setVanillaCareer(i);
+                                villager.refreshSpecialAI();
+                                applied = true;
+                                break;
+                            }
+                        }
+                        if (applied) {
+                            break;
+                        }
+                    }
+                }
+            });
+            return null;
+        }
+
+        private static EnumGender genderById(int id) {
+            for (EnumGender gender : EnumGender.values()) {
+                if (gender.getId() == id) {
+                    return gender;
+                }
+            }
+            return EnumGender.UNASSIGNED;
         }
     }
 }

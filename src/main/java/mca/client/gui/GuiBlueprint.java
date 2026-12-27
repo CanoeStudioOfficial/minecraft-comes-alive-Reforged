@@ -1,5 +1,6 @@
 package mca.client.gui;
 
+import mca.client.gui.component.McaModernButton;
 import mca.core.Localizer;
 import mca.core.MCA;
 import mca.core.forge.NetMCA;
@@ -101,6 +102,8 @@ public class GuiBlueprint extends GuiScreen {
     private GuiTextField renameField;
     private int lastMouseX;
     private int lastMouseY;
+    private long openedAt = System.currentTimeMillis();
+    private long pageChangedAt = System.currentTimeMillis();
 
     public GuiBlueprint() {
     }
@@ -150,6 +153,7 @@ public class GuiBlueprint extends GuiScreen {
 
     @Override
     public void initGui() {
+        openedAt = System.currentTimeMillis();
         buttonTooltips.clear();
         renameField = new GuiTextField(900, fontRenderer, width / 2 - 70, 86, 140, 18);
         if (village != null) {
@@ -175,7 +179,7 @@ public class GuiBlueprint extends GuiScreen {
         buttonList.clear();
         buttonTooltips.clear();
         if (page.equals("waiting")) {
-            addButton(new GuiButton(0, width / 2 - 50, height / 2 + 24, 100, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
+            addButton(new McaModernButton(0, width / 2 - 50, height / 2 + 24, 100, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
             return;
         }
         int tabWidth = 44;
@@ -191,8 +195,8 @@ public class GuiBlueprint extends GuiScreen {
             if (page.equals("structures")) {
                 addStructurePageButtons();
             } else {
-                addButton(new GuiButton(41, width / 2 - 55, height / 2 + 8, 110, 20, I18n.format("gui.blueprint.refresh")), "gui.blueprint.refresh");
-                addButton(new GuiButton(0, width / 2 - 50, height / 2 + 32, 100, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
+                addButton(new McaModernButton(41, width / 2 - 55, height / 2 + 8, 110, 20, I18n.format("gui.blueprint.refresh")), "gui.blueprint.refresh");
+                addButton(new McaModernButton(0, width / 2 - 50, height / 2 + 32, 100, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
             }
             return;
         }
@@ -206,51 +210,51 @@ public class GuiBlueprint extends GuiScreen {
                 boolean inBuilding = target.building != null;
                 String actionKey = inBuilding ? "gui.blueprint.updateRoom" : "gui.blueprint.addStructure";
                 String actionTip = inBuilding ? "gui.blueprint.updateRoom.tooltip" : "gui.blueprint.addStructure.tooltip";
-                addButton(new GuiButton(10, sideX, sideY, 110, 20, I18n.format(actionKey)), actionTip);
+                addButton(new McaModernButton(10, sideX, sideY, 110, 20, I18n.format(actionKey)), actionTip);
                 if (target.roomIndex >= 0) {
-                    addButton(new GuiButton(11, sideX, sideY + 22, 110, 20, I18n.format("gui.blueprint.removeRoom")),
+                    addButton(new McaModernButton(11, sideX, sideY + 22, 110, 20, I18n.format("gui.blueprint.removeRoom")),
                             "gui.blueprint.removeRoom.tooltip");
                 }
                 Building polymorphTarget = hoverBuilding() != null ? hoverBuilding() : target.building;
                 if (polymorphTarget != null) {
-                    addButton(new GuiButton(13, sideX, sideY + 44, 110, 20, I18n.format("gui.blueprint.changeType")),
+                    addButton(new McaModernButton(13, sideX, sideY + 44, 110, 20, I18n.format("gui.blueprint.changeType")),
                             "gui.blueprint.changeType.tooltip");
                 }
                 if (inBuilding) {
-                    addButton(new GuiButton(12, sideX, sideY + 66, 110, 20, I18n.format("gui.blueprint.removeBuilding")),
+                    addButton(new McaModernButton(12, sideX, sideY + 66, 110, 20, I18n.format("gui.blueprint.removeBuilding")),
                             "gui.blueprint.removeBuilding");
                 }
                 int toggleY = sideY + 92;
-                addButton(new GuiButton(14, sideX, toggleY, 110, 18, I18n.format("gui.blueprint.advanced")),
+                addButton(new McaModernButton(14, sideX, toggleY, 110, 18, I18n.format("gui.blueprint.advanced")),
                         "gui.blueprint.advanced");
-                addButton(new GuiButton(15, sideX, toggleY + 20, 110, 18, getScaleLabel()), "gui.blueprint.mapScale.tooltip");
+                addButton(new McaModernButton(15, sideX, toggleY + 20, 110, 18, getScaleLabel()), "gui.blueprint.mapScale.tooltip");
                 int half = 53;
-                addButton(new GuiButton(16, sideX, toggleY + 40, half, 18, I18n.format("gui.blueprint.terrain.short")),
+                addButton(new McaModernButton(16, sideX, toggleY + 40, half, 18, I18n.format("gui.blueprint.terrain.short")),
                         "gui.blueprint.terrain.tooltip");
-                addButton(new GuiButton(17, sideX + half + 4, toggleY + 40, half, 18, I18n.format("gui.blueprint.buildingIcons.short")),
+                addButton(new McaModernButton(17, sideX + half + 4, toggleY + 40, half, 18, I18n.format("gui.blueprint.buildingIcons.short")),
                         "gui.blueprint.buildingIcons");
-                addButton(new GuiButton(18, sideX, toggleY + 60, half, 18, I18n.format("gui.blueprint.playerCentered.short")),
+                addButton(new McaModernButton(18, sideX, toggleY + 60, half, 18, I18n.format("gui.blueprint.playerCentered.short")),
                         "gui.blueprint.playerCentered.tooltip");
-                addButton(new GuiButton(19, sideX + half + 4, toggleY + 60, half, 18, I18n.format("gui.blueprint.playerHead.short")),
+                addButton(new McaModernButton(19, sideX + half + 4, toggleY + 60, half, 18, I18n.format("gui.blueprint.playerHead.short")),
                         "gui.blueprint.playerHead.tooltip");
             } else {
-                addButton(new GuiButton(40, sideX, sideY, 110, 20,
+                addButton(new McaModernButton(40, sideX, sideY, 110, 20,
                         I18n.format("gui.blueprint.autoScan") + ": " + (village.isAutoScan() ? "ON" : "OFF")),
                         "gui.blueprint.autoScan.tooltip");
-                addButton(new GuiButton(41, sideX, sideY + 22, 110, 20, I18n.format("gui.blueprint.refresh")),
+                addButton(new McaModernButton(41, sideX, sideY + 22, 110, 20, I18n.format("gui.blueprint.refresh")),
                         "gui.blueprint.refresh");
-                addButton(new GuiButton(42, sideX, sideY + 44, 110, 20, I18n.format("gui.blueprint.restrictAccess")),
+                addButton(new McaModernButton(42, sideX, sideY + 44, 110, 20, I18n.format("gui.blueprint.restrictAccess")),
                         "gui.blueprint.restrictAccess.tooltip");
-                addButton(new GuiButton(43, sideX, sideY + 86, 110, 20, I18n.format("gui.blueprint.rename")),
+                addButton(new McaModernButton(43, sideX, sideY + 86, 110, 20, I18n.format("gui.blueprint.rename")),
                         "gui.blueprint.renameVillage");
-                addButton(new GuiButton(44, sideX, sideY + 108, 110, 20, I18n.format("gui.blueprint.map")),
+                addButton(new McaModernButton(44, sideX, sideY + 108, 110, 20, I18n.format("gui.blueprint.map")),
                         "gui.blueprint.map");
             }
             int floorY = mapBottom + 4;
             if (page.equals("map")) {
-                addButton(new GuiButton(30, width / 2 - 72, floorY, 20, 18, "<"), "gui.blueprint.floor.tooltip");
-                addButton(new GuiButton(31, width / 2 - 50, floorY, 100, 18, ""), "gui.blueprint.floor.tooltip");
-                addButton(new GuiButton(32, width / 2 + 52, floorY, 20, 18, ">"), "gui.blueprint.floor.tooltip");
+                addButton(new McaModernButton(30, width / 2 - 72, floorY, 20, 18, "<"), "gui.blueprint.floor.tooltip");
+                addButton(new McaModernButton(31, width / 2 - 50, floorY, 100, 18, ""), "gui.blueprint.floor.tooltip");
+                addButton(new McaModernButton(32, width / 2 + 52, floorY, 20, 18, ">"), "gui.blueprint.floor.tooltip");
             }
         } else if (page.equals("catalog")) {
             initCatalogTypes();
@@ -272,21 +276,21 @@ public class GuiBlueprint extends GuiScreen {
                 button.displayString = "";
                 addButton(button, "buildingType." + type.getName());
             }
-            addButton(new GuiButton(1, width / 2 - 76, height - 30, 20, 20, "<"), "gui.blueprint.catalog");
-            addButton(new GuiButton(2, width / 2 + 56, height - 30, 20, 20, ">"), "gui.blueprint.catalog");
-            addButton(new GuiButton(0, width / 2 - 26, height - 30, 52, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
+            addButton(new McaModernButton(1, width / 2 - 76, height - 30, 20, 20, "<"), "gui.blueprint.catalog");
+            addButton(new McaModernButton(2, width / 2 + 56, height - 30, 20, 20, ">"), "gui.blueprint.catalog");
+            addButton(new McaModernButton(0, width / 2 - 26, height - 30, 52, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
         } else if (page.equals("villagers")) {
             int pageSize = 10;
             int total = village.getResidents().size();
             int pages = Math.max(1, (total + pageSize - 1) / pageSize);
             villagerPage = Math.max(0, Math.min(villagerPage, pages - 1));
-            addButton(new GuiButton(1, width / 2 - 76, height - 30, 20, 20, "<"), "gui.blueprint.villagers");
-            addButton(new GuiButton(2, width / 2 + 56, height - 30, 20, 20, ">"), "gui.blueprint.villagers");
-            addButton(new GuiButton(0, width / 2 - 26, height - 30, 52, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
+            addButton(new McaModernButton(1, width / 2 - 76, height - 30, 20, 20, "<"), "gui.blueprint.villagers");
+            addButton(new McaModernButton(2, width / 2 + 56, height - 30, 20, 20, ">"), "gui.blueprint.villagers");
+            addButton(new McaModernButton(0, width / 2 - 26, height - 30, 52, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
         } else if (page.equals("rules")) {
-            addButton(new GuiButton(50, width / 2 - 76, height / 2 - 10, 20, 20, "<"), "gui.blueprint.tooltip.taxes");
-            addButton(new GuiButton(52, width / 2 + 56, height / 2 - 10, 20, 20, ">"), "gui.blueprint.tooltip.taxes");
-            addButton(new GuiButton(0, width / 2 - 26, height - 30, 52, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
+            addButton(new McaModernButton(50, width / 2 - 76, height / 2 - 10, 20, 20, "<"), "gui.blueprint.tooltip.taxes");
+            addButton(new McaModernButton(52, width / 2 + 56, height / 2 - 10, 20, 20, ">"), "gui.blueprint.tooltip.taxes");
+            addButton(new McaModernButton(0, width / 2 - 26, height - 30, 52, 20, I18n.format("gui.blueprint.close")), "gui.blueprint.close");
         } else if (page.equals("structures")) {
             addStructurePageButtons();
         }
@@ -304,13 +308,13 @@ public class GuiBlueprint extends GuiScreen {
             mca.structure.McaStructure structure = blueprintStructures.get(i);
             String label = structure.getId() + " (" + structure.getWidth() + "x" + structure.getHeight()
                     + "x" + structure.getLength() + ")";
-            addButton(new GuiButton(3000 + i, width / 2 - 110, startY + (i - start) * 22, 220, 20, label),
+            addButton(new McaModernButton(3000 + i, width / 2 - 110, startY + (i - start) * 22, 220, 20, label),
                     "gui.blueprint.selectStructure");
         }
-        addButton(new GuiButton(310, width / 2 - 70, height - 30, 140, 20, I18n.format("gui.blueprint.scanStructures")),
+        addButton(new McaModernButton(310, width / 2 - 70, height - 30, 140, 20, I18n.format("gui.blueprint.scanStructures")),
                 "gui.blueprint.scanStructures.tooltip");
-        addButton(new GuiButton(1, width / 2 - 176, height - 30, 20, 20, "<"), "gui.blueprint.structures");
-        addButton(new GuiButton(2, width / 2 + 156, height - 30, 20, 20, ">"), "gui.blueprint.structures");
+        addButton(new McaModernButton(1, width / 2 - 176, height - 30, 20, 20, "<"), "gui.blueprint.structures");
+        addButton(new McaModernButton(2, width / 2 + 156, height - 30, 20, 20, ">"), "gui.blueprint.structures");
     }
 
     private void initBlueprintStructures() {
@@ -338,11 +342,26 @@ public class GuiBlueprint extends GuiScreen {
     private void addNavTab(int x, int y, int w, String targetPage, String labelKey) {
         int id = targetPage.equals("map") ? 100 : targetPage.equals("catalog") ? 101
                 : targetPage.equals("villagers") ? 102 : targetPage.equals("rules") ? 103 : 104;
-        GuiButton button = new GuiButton(id, x, y, w, 20, I18n.format(labelKey));
+        GuiButton button = new McaModernButton(id, x, y, w, 20, I18n.format(labelKey));
         addButton(button, labelKey);
     }
 
     private void addButton(GuiButton button, String tooltipKey) {
+        if (button instanceof McaModernButton) {
+            McaModernButton modern = (McaModernButton) button;
+            modern.accent(button.id >= 100 && button.id <= 104 ? McaUi.ACCENT_BLUE : McaUi.ACCENT);
+            modern.compact(button.width < 52);
+            if (button.id >= 100 && button.id <= 104) {
+                int activeId = page.equals("map") || page.equals("advanced") ? 100
+                        : page.equals("catalog") ? 101 : page.equals("villagers") ? 102
+                        : page.equals("rules") ? 103 : 104;
+                modern.selected(button.id == activeId);
+            } else if (button.id == 10 || button.id == 40 || button.id == 41) {
+                modern.accent(McaUi.ACCENT_GREEN);
+            } else if (button.id == 12 || button.id == 11 || button.id == 0 || button.id == 50) {
+                modern.accent(button.id == 0 || button.id == 12 || button.id == 11 ? McaUi.ACCENT_RED : McaUi.ACCENT_BLUE);
+            }
+        }
         buttonList.add(button);
         if (tooltipKey != null) {
             buttonTooltips.put(button, tooltipKey);
@@ -800,8 +819,9 @@ public class GuiBlueprint extends GuiScreen {
         if (pendingRebuild) {
             pendingRebuild = false;
             rebuildButtons();
+            pageChangedAt = System.currentTimeMillis();
         }
-        drawDefaultBackground();
+        drawBlueprintBackground();
         if (village == null || geometry == null) {
             if (page.equals("structures")) {
                 drawStructuresPage(mouseX, mouseY, partialTicks);
@@ -826,11 +846,27 @@ public class GuiBlueprint extends GuiScreen {
         }
     }
 
+    private void drawBlueprintBackground() {
+        long now = System.currentTimeMillis();
+        float appear = McaUi.easeOutCubic(Math.min(1.0F, (now - openedAt) / 280.0F));
+        McaUi.gradientRect(0, 0, width, height, McaUi.alpha(0xFF141C25, appear), McaUi.alpha(0xFF070B11, appear));
+        for (int i = 0; i < 24; i++) {
+            float seed = i * 26.7F;
+            int x = (int) ((Math.sin(seed) * 0.5F + 0.5F) * width);
+            int base = (int) ((Math.cos(seed * 1.4F) * 0.5F + 0.5F) * height);
+            int y = (base + (int) ((now / 90L + i * 13L) % (height + 10))) % Math.max(1, height);
+            McaUi.roundedRect(x, y, x + 1, y + 1, 0,
+                    McaUi.alpha(0xFF9FD8FF, 0.15F * appear + 0.15F * (float) Math.sin(now / 600.0F + i)));
+        }
+        McaUi.drawVignette(this, 0x88101820);
+    }
+
     private void drawStructuresPage(int mouseX, int mouseY, float partialTicks) {
         initBlueprintStructures();
-        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.structures"), width / 2, 24, 0xFFFFFF);
+        McaUi.header(8, 24, width - 8, 22, McaUi.ACCENT_BLUE);
+        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.structures"), width / 2, 31, 0xFFFFF4D6);
         if (blueprintStructures.isEmpty()) {
-            drawCenteredString(fontRenderer, I18n.format("gui.blueprint.empty"), width / 2, height / 2, 0xAAAAAA);
+            drawCenteredString(fontRenderer, I18n.format("gui.blueprint.empty"), width / 2, height / 2, 0xFF8FA8BD);
         }
         int pages = Math.max(1, (blueprintStructures.size() + 8) / 9);
         structurePage = Math.max(0, Math.min(structurePage, pages - 1));
@@ -857,13 +893,27 @@ public class GuiBlueprint extends GuiScreen {
         viewport = new BlueprintMapViewport(effectiveScale, centerX, centerY, mapCenterX, mapCenterZ, size);
         int floorOrdinal = selectedFloorOrdinal == null ? BlueprintMapGeometry.ALL_FLOORS : selectedFloorOrdinal;
         terrainRenderer.tickCache(mc.world);
+        McaUi.roundedRect(mapLeft - 1, mapTop + 3, mapRight + 3, mapBottom + 5, 5, 0x66000000);
         hover = mapRenderer.render(mc, mc.world, viewport, geometry, floorOrdinal, showTerrain,
                 showBuildingIcons, showPlayerHead, mc.player, terrainRenderer, mouseX, mouseY);
-        // 地图边框
-        Gui.drawRect(mapLeft - 2, mapTop - 2, mapRight + 2, mapTop, 0xFF42505C);
-        Gui.drawRect(mapLeft - 2, mapBottom, mapRight + 2, mapBottom + 2, 0xFF42505C);
-        Gui.drawRect(mapLeft - 2, mapTop, mapLeft, mapBottom, 0xFF42505C);
-        Gui.drawRect(mapRight, mapTop, mapRight + 2, mapBottom, 0xFF42505C);
+        // 地图现代边框
+        int borderColor = McaUi.PANEL_BORDER_LIGHT;
+        McaUi.roundedRect(mapLeft - 2, mapTop - 2, mapRight + 2, mapTop, 1, borderColor);
+        McaUi.roundedRect(mapLeft - 2, mapBottom, mapRight + 2, mapBottom + 2, 1, borderColor);
+        McaUi.roundedRect(mapLeft - 2, mapTop - 2, mapLeft, mapBottom + 2, 1, borderColor);
+        McaUi.roundedRect(mapRight, mapTop - 2, mapRight + 2, mapBottom + 2, 1, borderColor);
+
+        // 侧边操作面板底板
+        int sideX = width / 2 + mapHalf + 10;
+        int sideBottom = mapTop;
+        for (GuiButton button : buttonList) {
+            if (button.x >= sideX - 2 && button.y >= mapTop - 2) {
+                sideBottom = Math.max(sideBottom, button.y + button.height);
+            }
+        }
+        if (sideBottom > mapTop) {
+            McaUi.card(sideX - 4, mapTop - 4, Math.min(width - 4, sideX + 114), Math.min(height - 4, sideBottom + 4), false, false, McaUi.ACCENT_BLUE);
+        }
 
         // 统计信息叠加在地图左上角
         drawMapStats(mapLeft + 4, mapTop + 4);
@@ -883,10 +933,20 @@ public class GuiBlueprint extends GuiScreen {
             } else if (button.id == 15) {
                 button.displayString = getScaleLabel();
             }
+            if (button instanceof McaModernButton) {
+                McaModernButton modern = (McaModernButton) button;
+                if (button.id >= 16 && button.id <= 19) {
+                    boolean on = button.id == 16 ? showTerrain : button.id == 17 ? showBuildingIcons
+                            : button.id == 18 ? playerCentered : showPlayerHead;
+                    modern.selected(on);
+                    modern.accent(on ? McaUi.ACCENT_GREEN : McaUi.PANEL_BORDER_LIGHT);
+                } else if (button.id == 40) {
+                    modern.accent(village.isAutoScan() ? McaUi.ACCENT_GREEN : McaUi.PANEL_BORDER_LIGHT);
+                }
+            }
         }
 
         if (page.equals("advanced")) {
-            int sideX = width / 2 + mapHalf + 10;
             int sideY = mapTop;
             if (renameField != null) {
                 renameField.x = sideX;
@@ -894,7 +954,7 @@ public class GuiBlueprint extends GuiScreen {
                 renameField.width = 110;
                 renameField.drawTextBox();
             }
-            drawCenteredString(fontRenderer, I18n.format("gui.blueprint.autoScanDisabled"), width / 2, mapBottom + 24, 0xAAAAAA);
+            drawCenteredString(fontRenderer, I18n.format("gui.blueprint.autoScanDisabled"), width / 2, mapBottom + 24, 0xFF8FA8BD);
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -902,7 +962,7 @@ public class GuiBlueprint extends GuiScreen {
         if (page.equals("map") && mouseX >= mapLeft && mouseX <= mapRight && mouseY >= mapTop && mouseY <= mapBottom) {
             List<String> lines = buildMapTooltip(mouseX, mouseY);
             if (!lines.isEmpty()) {
-                drawHoveringText(lines, mouseX, mouseY);
+                McaUi.tooltip(this, fontRenderer, lines, mouseX, mouseY);
             }
         }
         drawButtonTooltips(mouseX, mouseY);
@@ -930,10 +990,11 @@ public class GuiBlueprint extends GuiScreen {
         for (String line : lines) {
             maxWidth = Math.max(maxWidth, fontRenderer.getStringWidth(line));
         }
-        Gui.drawRect(x - 2, y - 2, x + maxWidth + 3, y + lines.size() * 10 + 2, 0x99000000);
+        McaUi.roundedRect(x - 4, y - 3, x + maxWidth + 5, y + lines.size() * 10 + 3, 4, 0xAA4A5A68);
+        McaUi.roundedRect(x - 3, y - 2, x + maxWidth + 4, y + lines.size() * 10 + 2, 3, 0xD9141B22);
         int lineY = y;
-        for (String line : lines) {
-            fontRenderer.drawStringWithShadow(line, x, lineY, 0xE0E0E0);
+        for (int i = 0; i < lines.size(); i++) {
+            fontRenderer.drawStringWithShadow(lines.get(i), x, lineY, i == 0 ? 0xFFFFE9A8 : 0xFFD5E0EA);
             lineY += 10;
         }
     }
@@ -1040,9 +1101,11 @@ public class GuiBlueprint extends GuiScreen {
 
     private void drawCatalogPage(int mouseX, int mouseY, float partialTicks) {
         initCatalogTypes();
-        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.catalogFull"), width / 2, 24, 0xFFFFFF);
-        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.buildingTypes"), width / 2, 92, 0xAAAAAA);
-        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.catalogHint"), width / 2, 104, 0xAAAAAA);
+        McaUi.header(8, 24, width - 8, 22, McaUi.ACCENT);
+        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.catalogFull"), width / 2, 31, 0xFFFFF4D6);
+        McaUi.card(22, 32, width - 22, 84, false, false, McaUi.ACCENT_BLUE);
+        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.buildingTypes"), width / 2, 92, 0xFFAAB7C4);
+        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.catalogHint"), width / 2, 104, 0xFF7C8A99);
         super.drawScreen(mouseX, mouseY, partialTicks);
         BuildingType selected = selectedCatalogType == null ? null : BuildingTypes.getByName(selectedCatalogType);
         if (selected != null) {
@@ -1130,14 +1193,17 @@ public class GuiBlueprint extends GuiScreen {
     }
 
     private void drawVillagersPage(int mouseX, int mouseY, float partialTicks) {
-        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.villagers"), width / 2, 24, 0xFFFFFF);
+        McaUi.header(8, 24, width - 8, 22, McaUi.ACCENT_GREEN);
+        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.villagers"), width / 2, 31, 0xFFFFF4D6);
         List<Map.Entry<java.util.UUID, String>> residents = new ArrayList<>(village.getResidents().entrySet());
         int pageSize = 10;
         int pages = Math.max(1, (residents.size() + pageSize - 1) / pageSize);
         villagerPage = Math.max(0, Math.min(villagerPage, pages - 1));
         int start = villagerPage * pageSize;
         int end = Math.min(residents.size(), start + pageSize);
-        int y = 40;
+        int y = 36;
+        int cardLeft = Math.max(16, width / 2 - 160);
+        int cardRight = Math.min(width - 16, width / 2 + 160);
         for (int i = start; i < end; i++) {
             Map.Entry<java.util.UUID, String> entry = residents.get(i);
             String name = entry.getValue() == null ? entry.getKey().toString() : entry.getValue();
@@ -1153,38 +1219,48 @@ public class GuiBlueprint extends GuiScreen {
                 }
                 if (building != null) {
                     BuildingType type = building.getTypeDefinition();
-                    line += " - " + I18n.format(type == null ? "buildingType.building" : "buildingType." + type.getName());
+                    line += "  ·  " + I18n.format(type == null ? "buildingType.building" : "buildingType." + type.getName());
                 }
             }
-            drawCenteredString(fontRenderer, line, width / 2, y, 0xE0E0E0);
-            y += 14;
+            boolean hovered = mouseX >= cardLeft && mouseX <= cardRight && mouseY >= y - 2 && mouseY <= y + 12;
+            McaUi.roundedRect(cardLeft, y - 2, cardRight, y + 12, 3, hovered ? McaUi.PANEL_BORDER_LIGHT : 0x554A5A68);
+            McaUi.roundedRect(cardLeft + 1, y - 1, cardRight - 1, y + 11, 2, hovered ? 0xFF242F3A : 0xFF1B232B);
+            fontRenderer.drawString(fontRenderer.trimStringToWidth(line, cardRight - cardLeft - 12), cardLeft + 6, y + 1,
+                    hovered ? 0xFFFFE9A8 : 0xFFD5E0EA);
+            y += 15;
         }
         if (residents.isEmpty()) {
-            drawCenteredString(fontRenderer, I18n.format("gui.blueprint.empty"), width / 2, height / 2, 0xAAAAAA);
+            drawCenteredString(fontRenderer, I18n.format("gui.blueprint.empty"), width / 2, height / 2, 0xFF8FA8BD);
         }
         if (pages > 1) {
-            drawCenteredString(fontRenderer, (villagerPage + 1) + " / " + pages, width / 2, height - 44, 0xCCCCCC);
+            drawCenteredString(fontRenderer, (villagerPage + 1) + " / " + pages, width / 2, height - 44, 0xFF8FA8BD);
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
         drawButtonTooltips(mouseX, mouseY);
     }
 
     private void drawRulesPage(int mouseX, int mouseY, float partialTicks) {
-        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.rules"), width / 2, 24, 0xFFFFFF);
+        McaUi.header(8, 24, width - 8, 22, McaUi.ACCENT_BLUE);
+        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.rules"), width / 2, 31, 0xFFFFF4D6);
         Rank rank = Rank.fromName(rankName);
         int centerY = height / 2 - 10;
-        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.taxes"), width / 2, centerY - 26, 0xFFFFFF);
-        drawCenteredString(fontRenderer, String.format("%.0f%%", village.getTaxes() * 100.0F),
-                width / 2, centerY - 1, 0xFFDD55);
-        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.tooltip.taxes"), width / 2, centerY + 26, 0xAAAAAA);
+        int cardLeft = Math.max(24, width / 2 - 120);
+        int cardRight = Math.min(width - 24, width / 2 + 120);
+        McaUi.card(cardLeft, centerY - 48, cardRight, centerY + 54, false, true, McaUi.ACCENT);
+        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.taxes"), width / 2, centerY - 38, 0xFFAAB7C4);
+        McaUi.drawScaledCentered(fontRenderer, String.format("%.0f%%", village.getTaxes() * 100.0F),
+                width / 2, centerY - 24, 1.45F, 0xFFFFE08A);
+        McaUi.progressBar(cardLeft + 22, centerY - 2, cardRight - cardLeft - 44, 5,
+                Math.max(0.0F, Math.min(1.0F, village.getTaxes())), McaUi.ACCENT);
+        drawCenteredString(fontRenderer, I18n.format("gui.blueprint.tooltip.taxes"), width / 2, centerY + 16, 0xFF8FA8BD);
         boolean canEdit = rank.isAtLeast(Rank.MERCHANT);
         if (!canEdit) {
-            drawCenteredString(fontRenderer, I18n.format("gui.blueprint.rankTooLow"), width / 2, centerY + 42, 0xFF7777);
+            drawCenteredString(fontRenderer, I18n.format("gui.blueprint.rankTooLow"), width / 2, centerY + 34, 0xFFE06C6C);
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
         for (GuiButton button : buttonList) {
             if (!canEdit && (button.id == 50 || button.id == 52)) {
-                Gui.drawRect(button.x, button.y, button.x + button.width, button.y + button.height, 0x99000000);
+                McaUi.roundedRect(button.x, button.y, button.x + button.width, button.y + button.height, 4, 0xAA10161C);
             }
         }
         drawButtonTooltips(mouseX, mouseY);
@@ -1196,7 +1272,9 @@ public class GuiBlueprint extends GuiScreen {
                 String key = buttonTooltips.get(button);
                 String text = I18n.format(key);
                 if (!text.equals(key)) {
-                    drawHoveringText(Collections.singletonList("\u00A7f" + text), mouseX, mouseY);
+                    List<String> tip = new ArrayList<>();
+                    tip.add(text);
+                    McaUi.tooltip(this, fontRenderer, tip, mouseX, mouseY);
                 }
                 return;
             }
@@ -1228,8 +1306,9 @@ public class GuiBlueprint extends GuiScreen {
                 return;
             }
             this.hovered = mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + height;
-            Gui.drawRect(x - 1, y - 1, x + width + 1, y + height + 1, hovered ? 0xFFFFFFFF : 0xAA303840);
-            BlueprintIcons.drawBuildingIcon(mc, x, y, type, width);
+            McaUi.roundedRect(x - 1, y - 1, x + width + 1, y + height + 1, 3, hovered ? McaUi.ACCENT : McaUi.PANEL_BORDER);
+            McaUi.roundedRect(x, y, x + width, y + height, 2, hovered ? 0xFF2B3845 : 0xFF1B232B);
+            BlueprintIcons.drawBuildingIcon(mc, x + 2, y + 2, type, width - 4);
         }
     }
 }

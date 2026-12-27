@@ -100,7 +100,7 @@ public final class McaUi {
         buffer.pos(right, bottom, 0.0D).color(br, bg, bb, ba).endVertex();
         tessellator.draw();
         GlStateManager.shadeModel(7424);
-        GlStateManager.disableBlend();
+        GlStateManager.enableBlend();
         GlStateManager.enableAlpha();
         GlStateManager.enableTexture2D();
     }

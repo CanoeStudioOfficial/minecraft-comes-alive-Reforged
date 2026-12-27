@@ -4018,3 +4018,73 @@ gui.appearance.needle.hint=选择服装
 gui.appearance.player.hint=自定义你的外观
 gui.appearance.preview.drag=拖动旋转  •  滚轮缩放
 gui.appearance.tile.tooltip=点击选择  •  悬停预览
+
+gui.interact.label.genes=基因
+gui.interact.label.child=儿童
+gui.interact.label.adult=成年
+
+gui.editor.tab.general=通用
+gui.editor.tab.body=身体
+gui.editor.tab.traits=特质
+gui.editor.tab.personality=性格
+gui.editor.tab.appearance=外观
+gui.editor.hint=完整村民编辑器
+gui.editor.child=儿童
+gui.editor.adult=成年
+gui.editor.infected=已感染
+gui.editor.healthy=健康
+gui.editor.toggleGender=性别
+gui.editor.toggleAge=儿童/成年
+gui.editor.toggleInfected=感染
+gui.editor.mood=心情
+gui.editor.random=随机
+gui.editor.openAppearance=打开外观编辑器
+gui.editor.appearance.hint=打开完整 3D 外观编辑器；返回此处后可继续保存其他修改。
+gui.appearance.admin.title=外观编辑器
+gui.appearance.admin.hint=编辑全部外观层
+
+gui.whistle.called=已呼唤！
+gui.whistle.unknown=未知村民
+gui.label.child=儿童
+gui.label.adult=成年
+gui.namebaby.name=为你的孩子命名
+gui.namebaby.placeholder=输入名字...
+gui.tombstone.hint=雕刻墓碑铭文
+gui.tombstone.empty=长眠于此……
+gui.tombstone.navigation=方向键 / 回车 / 退格  •  Esc 取消
+gui.cancel=取消
+gui.tracker.search=搜索村民...
+gui.tracker.no_results=没有匹配的村民
+
+gui.family_tree.search_placeholder=搜索家族成员...
+gui.family_tree.tooltip.hint=Shift+点击复制 UUID  •  点击聚焦
+gui.family_tree.legend=拖动平移  •  滚轮缩放  •  F 适应  •  C 居中
+gui.adventurer_journal.active=进行中任务：%s
+gui.adventurer_journal.completed=已完成任务：%s
+gui.adventurer_journal.total=总记录：%s
+gui.adventurer_journal.tab.active=进行中
+gui.adventurer_journal.tab.completed=已完成
+gui.adventurer_journal.tab.all=全部
+gui.adventurer_journal.no_active=目前没有进行中的冒险。
+gui.adventurer_journal.no_completed=还没有已完成的冒险。
+gui.adventurer_journal.hint.pages=翻页
+gui.adventurer_journal.hint.tabs=切换分类
+gui.adventurer_journal.click_copy=点击复制坐标
+notify.adventurer.coords_copied=已复制坐标：%s, %s, %s
+
+gui.config.title=MCA 配置
+gui.config.search=搜索设置...
+gui.config.no_results=没有匹配的设置
+gui.config.on=开
+gui.config.off=关
+gui.config.reset=恢复默认
+gui.config.current=当前值
+gui.config.empty=（空）
+gui.config.category.general=通用
+gui.config.category.village=村庄
+
+gui.staffoflife.revived=村民已复活！
+gui.staffoflife.ready=等待复活
+
+gui.destiny.story.reason=冥冥之中有什么在呼唤你。水晶的光芒分开，映出前方的道路。
+gui.destiny.story.travel=深吸一口气。一旦迈入光中，便再无归途。

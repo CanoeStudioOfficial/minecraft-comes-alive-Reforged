@@ -19,10 +19,12 @@ public class GuiMCAWrittenBook extends GuiScreen {
     private final Book book;
     private final ItemStack stack;
     private int pageIndex;
-    private GuiButton nextButton;
-    private GuiButton prevButton;
+    private mca.client.gui.component.McaModernButton nextButton;
+    private mca.client.gui.component.McaModernButton prevButton;
     private int left;
     private int top = 2;
+    private long openedAt = System.currentTimeMillis();
+    private long pageTurnAt;
 
     public GuiMCAWrittenBook(Book book, ItemStack stack) {
         this.book = book;
@@ -31,13 +33,14 @@ public class GuiMCAWrittenBook extends GuiScreen {
 
     @Override
     public void initGui() {
+        openedAt = System.currentTimeMillis();
         left = (width - 192) / 2;
         buttonList.clear();
-        prevButton = new GuiButton(1, left + 43, top + 157, 20, 20, "<");
+        prevButton = new mca.client.gui.component.McaModernButton(1, left + 43, top + 157, 20, 20, "<").accent(McaUi.ACCENT_BLUE).compact(true);
         buttonList.add(prevButton);
-        nextButton = new GuiButton(2, left + 116, top + 157, 20, 20, ">");
+        nextButton = new mca.client.gui.component.McaModernButton(2, left + 116, top + 157, 20, 20, ">").accent(McaUi.ACCENT_BLUE).compact(true);
         buttonList.add(nextButton);
-        buttonList.add(new GuiButton(0, width / 2 - 100, 196, 200, 20, I18n.format("gui.done")));
+        buttonList.add(new mca.client.gui.component.McaModernButton(0, width / 2 - 70, Math.min(height - 24, 214), 140, 20, I18n.format("gui.done")).accent(McaUi.ACCENT_GREEN));
         updateButtons();
     }
 
@@ -70,20 +73,26 @@ public class GuiMCAWrittenBook extends GuiScreen {
             mc.displayGuiScreen(null);
         } else if (button.id == 1 && pageIndex > 0) {
             pageIndex--;
+            pageTurnAt = System.currentTimeMillis();
             updateButtons();
         } else if (button.id == 2 && pageIndex < book.getPageCount() - 1) {
             pageIndex++;
+            pageTurnAt = System.currentTimeMillis();
             updateButtons();
         }
     }
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
-        if (keyCode == Keyboard.KEY_LEFT && pageIndex > 0) {
+        if (keyCode == Keyboard.KEY_ESCAPE) {
+            mc.displayGuiScreen(null);
+        } else if (keyCode == Keyboard.KEY_LEFT && pageIndex > 0) {
             pageIndex--;
+            pageTurnAt = System.currentTimeMillis();
             updateButtons();
         } else if (keyCode == Keyboard.KEY_RIGHT && pageIndex < book.getPageCount() - 1) {
             pageIndex++;
+            pageTurnAt = System.currentTimeMillis();
             updateButtons();
         } else {
             super.keyTyped(typedChar, keyCode);
@@ -92,8 +101,16 @@ public class GuiMCAWrittenBook extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawDefaultBackground();
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        long now = System.currentTimeMillis();
+        float appear = McaUi.easeOutCubic(Math.min(1.0F, (now - openedAt) / 260.0F));
+        McaUi.gradientRect(0, 0, width, height, McaUi.alpha(0xEE141C25, appear), McaUi.alpha(0xEE070B11, appear));
+        McaUi.drawVignette(this, 0x99101820);
+        GlStateManager.pushMatrix();
+        float scale = 0.94F + 0.06F * appear;
+        GlStateManager.translate(width / 2.0F, height / 2.0F, 0.0F);
+        GlStateManager.scale(scale, scale, 1.0F);
+        GlStateManager.translate(-width / 2.0F, -height / 2.0F, 0.0F);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, appear);
         mc.getTextureManager().bindTexture(book.getBackground());
         drawTexturedModalRect(left, top, 0, 0, 192, 192);
 
@@ -106,6 +123,13 @@ public class GuiMCAWrittenBook extends GuiScreen {
         if (page != null) {
             renderPage(page);
         }
+        if (now - pageTurnAt < 220) {
+            float t = (now - pageTurnAt) / 220.0F;
+            int alpha = (int) ((1.0F - t) * 90.0F);
+            McaUi.gradientRect(left + 6, top + 6, left + 96, top + 186, (alpha << 24) | 0xFFFFFF, 0x00FFFFFF);
+            McaUi.gradientRect(left + 96, top + 6, left + 186, top + 186, 0x00FFFFFF, (alpha << 24) | 0x000000);
+        }
+        GlStateManager.popMatrix();
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 

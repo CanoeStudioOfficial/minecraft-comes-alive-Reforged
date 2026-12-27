@@ -36,6 +36,8 @@ public class GuiAppearanceEditor extends GuiScreen {
     private final boolean comb;
     private final boolean playerMode;
     private final boolean needleMode;
+    private final boolean adminMode;
+    private final GuiScreen parent;
     private AppearanceStyle style;
     private AppearanceStyle originalStyle;
     private int component = AppearanceStyle.COMPONENT_SKIN;
@@ -81,6 +83,18 @@ public class GuiAppearanceEditor extends GuiScreen {
         this.comb = comb;
         this.playerMode = false;
         this.needleMode = !comb;
+        this.adminMode = false;
+        this.parent = null;
+    }
+
+    public GuiAppearanceEditor(EntityVillagerMCA villager, GuiScreen parent) {
+        this.villager = villager;
+        this.player = null;
+        this.comb = false;
+        this.playerMode = false;
+        this.needleMode = false;
+        this.adminMode = true;
+        this.parent = parent;
     }
 
     public GuiAppearanceEditor(EntityPlayer player) {
@@ -89,6 +103,8 @@ public class GuiAppearanceEditor extends GuiScreen {
         this.comb = false;
         this.playerMode = true;
         this.needleMode = false;
+        this.adminMode = false;
+        this.parent = null;
     }
 
     @Override
@@ -385,7 +401,7 @@ public class GuiAppearanceEditor extends GuiScreen {
     protected void actionPerformed(GuiButton button) throws IOException {
         if (button.id == 0) {
             restorePreviewStyle();
-            mc.displayGuiScreen(null);
+            mc.displayGuiScreen(parent);
             return;
         }
         if (button.id >= 100 && button.id < 100 + AppearanceStyle.COMPONENT_COUNT) {
@@ -458,12 +474,15 @@ public class GuiAppearanceEditor extends GuiScreen {
                 NetMCA.INSTANCE.sendToServer(new NetMCA.SetPlayerAppearance(style.pack()));
             } else if (villager != null) {
                 NetMCA.INSTANCE.sendToServer(new NetMCA.SetAppearance(villager.getUniqueID(), style.pack()));
-                if (comb || needleMode) {
+                if (adminMode && parent instanceof GuiVillagerEditor) {
+                    ((GuiVillagerEditor) parent).onAppearanceSaved(style.pack());
+                }
+                if (!adminMode && (comb || needleMode)) {
                     NetMCA.INSTANCE.sendToServer(new NetMCA.DamageHeldItem());
                 }
             }
         }
-        mc.displayGuiScreen(null);
+        mc.displayGuiScreen(parent);
     }
 
     @Override
@@ -527,7 +546,7 @@ public class GuiAppearanceEditor extends GuiScreen {
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == Keyboard.KEY_ESCAPE) {
             restorePreviewStyle();
-            mc.displayGuiScreen(null);
+            mc.displayGuiScreen(parent);
             return;
         }
         if (keyCode == Keyboard.KEY_LEFT) {
@@ -594,14 +613,16 @@ public class GuiAppearanceEditor extends GuiScreen {
         McaUi.panel(panelLeft, panelTop, panelRight, panelBottom, componentAccent(component));
         McaUi.header(panelLeft, panelTop, panelRight, 20, componentAccent(component));
 
-        String titleKey = playerMode ? "gui.appearance.player.title"
+        String titleKey = adminMode ? "gui.appearance.admin.title"
+                : playerMode ? "gui.appearance.player.title"
                 : comb ? "item.comb.name" : "item.needle_and_thread.name";
         String title = I18n.format(titleKey);
         if (title.equals(titleKey)) {
             title = I18n.format("gui.appearance.title");
         }
         fontRenderer.drawStringWithShadow(title, panelLeft + 8, panelTop + 6, 0xFFFFF4D6);
-        String modeHint = comb ? I18n.format("gui.appearance.comb.hint")
+        String modeHint = adminMode ? I18n.format("gui.appearance.admin.hint")
+                : comb ? I18n.format("gui.appearance.comb.hint")
                 : needleMode ? I18n.format("gui.appearance.needle.hint")
                 : playerMode ? I18n.format("gui.appearance.player.hint") : I18n.format("gui.appearance.hint");
         String rightText = fontRenderer.trimStringToWidth(modeHint, Math.max(40, panelRight - panelLeft - 140));

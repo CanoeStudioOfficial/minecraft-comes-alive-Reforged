@@ -7739,3 +7739,73 @@ gui.appearance.needle.hint=Choose an outfit
 gui.appearance.player.hint=Customize your appearance
 gui.appearance.preview.drag=Drag to rotate  •  Wheel to zoom
 gui.appearance.tile.tooltip=Click to select  •  Hover to preview
+
+gui.interact.label.genes=Genes
+gui.interact.label.child=Child
+gui.interact.label.adult=Adult
+
+gui.editor.tab.general=General
+gui.editor.tab.body=Body
+gui.editor.tab.traits=Traits
+gui.editor.tab.personality=Personality
+gui.editor.tab.appearance=Appearance
+gui.editor.hint=Full villager editor
+gui.editor.child=Child
+gui.editor.adult=Adult
+gui.editor.infected=Infected
+gui.editor.healthy=Healthy
+gui.editor.toggleGender=Gender
+gui.editor.toggleAge=Child/Adult
+gui.editor.toggleInfected=Infect
+gui.editor.mood=Mood
+gui.editor.random=Randomize
+gui.editor.openAppearance=Open Appearance Editor
+gui.editor.appearance.hint=Opens the full 3D appearance editor; return here to save other changes.
+gui.appearance.admin.title=Appearance Editor
+gui.appearance.admin.hint=Edit every appearance layer
+
+gui.whistle.called=Called!
+gui.whistle.unknown=Unknown Villager
+gui.label.child=Child
+gui.label.adult=Adult
+gui.namebaby.name=Name your child
+gui.namebaby.placeholder=Enter a name...
+gui.tombstone.hint=Inscribe the tombstone
+gui.tombstone.empty=Here lies...
+gui.tombstone.navigation=Arrows / Enter / Backspace  •  Esc to cancel
+gui.cancel=Cancel
+gui.tracker.search=Search villagers...
+gui.tracker.no_results=No villagers match your search
+
+gui.family_tree.search_placeholder=Search family...
+gui.family_tree.tooltip.hint=Shift+Click copy UUID  •  Click to focus
+gui.family_tree.legend=Drag to pan  •  Wheel to zoom  •  F fit  •  C center
+gui.adventurer_journal.active=Active quests: %s
+gui.adventurer_journal.completed=Completed quests: %s
+gui.adventurer_journal.total=Total records: %s
+gui.adventurer_journal.tab.active=Active
+gui.adventurer_journal.tab.completed=Completed
+gui.adventurer_journal.tab.all=All
+gui.adventurer_journal.no_active=No active adventures right now.
+gui.adventurer_journal.no_completed=No completed adventures yet.
+gui.adventurer_journal.hint.pages=Turn pages
+gui.adventurer_journal.hint.tabs=Switch category
+gui.adventurer_journal.click_copy=Click to copy coordinates
+notify.adventurer.coords_copied=Copied coordinates: %s, %s, %s
+
+gui.config.title=MCA Configuration
+gui.config.search=Search settings...
+gui.config.no_results=No settings match your search
+gui.config.on=ON
+gui.config.off=OFF
+gui.config.reset=Defaults
+gui.config.current=Current
+gui.config.empty=(empty)
+gui.config.category.general=General
+gui.config.category.village=Village
+
+gui.staffoflife.revived=Villager revived!
+gui.staffoflife.ready=Ready to be revived
+
+gui.destiny.story.reason=Something has been calling you. The crystal light splits and shows the path ahead.
+gui.destiny.story.travel=Take a breath. Once you step through, there is no way back.
