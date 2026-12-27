@@ -22,9 +22,7 @@ public class EntityAIGoWorkplace extends AbstractEntityAIChore {
             return false; //no workplace or it is raining
         }
 
-        long time = villager.world.getWorldTime() % 24000L;
-
-        if (time < 4000 || time > 7000) {
+        if (!VillagerSchedule.isWorkTime(villager)) {
             //work is over, villager will start spreading
             atWork = false;
             return false;
@@ -68,7 +66,6 @@ public class EntityAIGoWorkplace extends AbstractEntityAIChore {
     }
 
     private boolean isWorkTime() {
-        long time = villager.world.getWorldTime() % 24000L;
-        return time >= 4000L && time <= 7000L;
+        return VillagerSchedule.isWorkTime(villager);
     }
 }

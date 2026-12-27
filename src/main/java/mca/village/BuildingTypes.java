@@ -149,6 +149,92 @@ public final class BuildingTypes {
         return best;
     }
 
+    /**
+     * 返回所有满足方块需求且允许被多态选择的建筑类型，按优先级与匹配度排序。
+     */
+    public static List<String> getMatchingTypes(Map<String, Integer> counts) {
+        ensureInitialized();
+        int bedCount = counts.containsKey("#minecraft:beds") ? counts.get("#minecraft:beds") : 0;
+        final Map<String, Integer> scores = new LinkedHashMap<>();
+        List<String> matches = new ArrayList<>();
+        for (BuildingType type : TYPES.values()) {
+            if (type.getMinBlocks() <= 0 || "blocked".equals(type.getName()) || !type.matches(counts)) {
+                continue;
+            }
+            boolean homeType = "house".equals(type.getName()) || "big_house".equals(type.getName())
+                    || "inn".equals(type.getName());
+            if (bedCount > 0 && !homeType && type.getPriority() <= 1 && !type.isVisible()) {
+                continue;
+            }
+            matches.add(type.getName());
+            scores.put(type.getName(), type.getPriority() * 10000 + type.getBlocks().size() * 100 + type.getMinBlocks());
+        }
+        Collections.sort(matches, new Comparator<String>() {
+            @Override
+            public int compare(String a, String b) {
+                int scoreA = scores.containsKey(a) ? scores.get(a) : 0;
+                int scoreB = scores.containsKey(b) ? scores.get(b) : 0;
+                if (scoreA != scoreB) {
+                    return scoreB - scoreA;
+                }
+                return a.compareTo(b);
+            }
+        });
+        return matches;
+    }
+
+    /**
+     * 返回目录里可选择的所有非隐藏建筑类型。
+     */
+    public static List<String> getSelectableTypes() {
+        ensureInitialized();
+        List<BuildingType> sorted = new ArrayList<>(TYPES.values());
+        Collections.sort(sorted, new Comparator<BuildingType>() {
+            @Override
+            public int compare(BuildingType a, BuildingType b) {
+                if (a.getPriority() != b.getPriority()) {
+                    return b.getPriority() - a.getPriority();
+                }
+                return a.getName().compareTo(b.getName());
+            }
+        });
+        List<String> names = new ArrayList<>();
+        for (BuildingType type : sorted) {
+            if ("blocked".equals(type.getName()) || "building".equals(type.getName())) {
+                continue;
+            }
+            if (type.isVisible() || "house".equals(type.getName()) || "big_house".equals(type.getName())) {
+                names.add(type.getName());
+            }
+        }
+        if (names.isEmpty()) {
+            names.add("house");
+        }
+        return names;
+    }
+
+    /**
+     * 供 BuildingPolymorph 界面使用：优先使用建筑当前匹配类型，没有匹配时返回可选类型列表。
+     */
+    public static List<String> getPolymorphChoices(Map<String, Integer> counts, String currentType) {
+        List<String> choices = new ArrayList<>();
+        if (currentType != null && !currentType.isEmpty() && !"blocked".equals(currentType)
+                && !"building".equals(currentType) && getByName(currentType) != null) {
+            choices.add(currentType);
+        }
+        for (String match : getMatchingTypes(counts)) {
+            if (!choices.contains(match)) {
+                choices.add(match);
+            }
+        }
+        for (String selectable : getSelectableTypes()) {
+            if (!choices.contains(selectable)) {
+                choices.add(selectable);
+            }
+        }
+        return choices;
+    }
+
     private static synchronized void ensureInitialized() {
         if (initialized) {
             return;

@@ -1,0 +1,15 @@
+{
+  "name": "Love & Marriage",
+  "icon": "mca:wedding_ring",
+  "category": "family",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Grow a villager's hearts through conversation and gifts. Once the relationship is high enough, offer a Wedding Ring to marry them. An Engagement Ring can be used to become engaged first.$(br)Married couples can live together, raise children and share a home."
+    },
+    {
+      "type": "text",
+      "text": "Gifts are not one-size-fits-all: each villager has preferences based on their profession, personality and traits. Giving a thoughtful gift greatly increases hearts, while a bad gift may lower them.$(br)If a marriage no longer works, obtain Divorce Papers from a cleric or end the relationship directly — the latter will hurt your spouse's feelings."
+    }
+  ]
+}

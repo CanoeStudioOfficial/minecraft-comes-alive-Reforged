@@ -22,10 +22,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-@GameRegistry.ObjectHolder(MCA.MODID)
 public class ProfessionsMCA {
     public static final VillagerProfession guard = new VillagerProfession("mca:guard", "minecraft:textures/entity/villager/villager.png", "minecraft:textures/entity/zombie_villager/zombie_villager.png");
-    public static final VillagerProfession bandit = new VillagerProfession("mca:bandit", "minecraft:textures/entity/villager/villager.png", "minecraft:textures/entity/zombie_villager/zombie_villager.png");
+    public static final VillagerProfession outlaw = new VillagerProfession("mca:outlaw", "minecraft:textures/entity/villager/villager.png", "minecraft:textures/entity/zombie_villager/zombie_villager.png");
+    /** 旧版 bandit 引用统一指向 26.2 的 outlaw。 */
+    public static final VillagerProfession bandit = outlaw;
+    public static final VillagerProfession archer = new VillagerProfession("mca:archer", "minecraft:textures/entity/villager/smith.png", "minecraft:textures/entity/zombie_villager/zombie_smith.png");
+    public static final VillagerProfession mercenary = new VillagerProfession("mca:mercenary", "minecraft:textures/entity/villager/smith.png", "minecraft:textures/entity/zombie_villager/zombie_smith.png");
     public static final VillagerProfession child = new VillagerProfession("mca:child", "minecraft:textures/entity/villager/villager.png", "minecraft:textures/entity/zombie_villager/zombie_villager.png");
     public static final VillagerProfession baker = new VillagerProfession("mca:baker", "minecraft:textures/entity/villager/farmer.png", "minecraft:textures/entity/zombie_villager/zombie_farmer.png");
     public static final VillagerProfession miner = new VillagerProfession("mca:miner", "minecraft:textures/entity/villager/smith.png", "minecraft:textures/entity/zombie_villager/zombie_smith.png");
@@ -38,6 +41,8 @@ public class ProfessionsMCA {
     public static VillagerCareer guard_warrior;
     public static VillagerCareer guard_archer;
     public static VillagerCareer guard_hero;
+    public static VillagerCareer archer_archer;
+    public static VillagerCareer mercenary_mercenary;
     public static VillagerCareer bandit_marauder;
     public static VillagerCareer bandit_outlaw;
     public static VillagerCareer bandit_pillager;
@@ -53,13 +58,15 @@ public class ProfessionsMCA {
     public static IForgeRegistry<VillagerProfession> registry;
 
     private static final VillagerProfession[] FORBIDDEN_RANDOM_PROFESSIONS = {
-            bandit, child, cultist
+            child, cultist, baker, miner, red_engineer, sinister_merchant, alchemist
     };
 
     public static void registerCareers() {
         guard_warrior = new VillagerCareer(guard, "warrior");
         guard_archer = new VillagerCareer(guard, "archer");
         guard_hero = new VillagerCareer(guard, "hero");
+        archer_archer = new VillagerCareer(archer, "archer");
+        mercenary_mercenary = new VillagerCareer(mercenary, "mercenary");
         bandit_marauder = new VillagerCareer(bandit, "marauder");
         bandit_outlaw = new VillagerCareer(bandit, "outlaw");
         bandit_pillager = new VillagerCareer(bandit, "pillager");
@@ -99,9 +106,15 @@ public class ProfessionsMCA {
 
     public static ItemStack getDefaultHeldItem(VillagerProfession profession, VillagerCareer career) {
         if (profession == ProfessionsMCA.guard) return isGuardArcherCareer(career) ? ItemStackCache.get(Items.BOW) : ItemStackCache.get(Items.IRON_SWORD);
+        else if (profession == ProfessionsMCA.archer) return ItemStackCache.get(Items.BOW);
+        else if (profession == ProfessionsMCA.mercenary) return ItemStackCache.get(Items.IRON_SWORD);
         else if (profession == ProfessionsMCA.bandit) return isBanditPillagerCareer(career) ? ItemStackCache.get(Items.BOW) : ItemStackCache.get(Items.IRON_SWORD);
         else if (profession == ProfessionsMCA.adventurer) return ItemStackCache.get(Items.COMPASS);
         return ItemStack.EMPTY;
+    }
+
+    public static boolean isMilitaryProfession(VillagerProfession profession) {
+        return profession == guard || profession == archer || profession == mercenary;
     }
 
     public static boolean isGuardArcherCareer(VillagerCareer career) {
@@ -146,7 +159,8 @@ public class ProfessionsMCA {
         public static void onEvent(final RegistryEvent.Register<VillagerProfession> event) {
             registry = event.getRegistry();
             registry.register(guard);
-            registry.register(bandit);
+            // bandit 槽位由 outlaw 接替，保持旧存档职业数字 ID 不偏移
+            registry.register(outlaw);
             registry.register(child);
             registry.register(baker);
             registry.register(miner);
@@ -155,6 +169,9 @@ public class ProfessionsMCA {
             registry.register(alchemist);
             registry.register(adventurer);
             registry.register(cultist);
+            // 26.2 新职业追加到末尾，避免影响旧世界已保存的职业 ID
+            registry.register(archer);
+            registry.register(mercenary);
 
             // Important: Register careers immediately after professions are registered
             registerCareers();

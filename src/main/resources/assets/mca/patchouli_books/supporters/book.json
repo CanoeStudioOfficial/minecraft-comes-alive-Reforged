@@ -1,0 +1,12 @@
+{
+  "name": "item.book_supporters.name",
+  "landing_text": "mca.books.supporters.author",
+  "version": 1,
+  "model": "mca:book_supporters",
+  "creative_tab": "MCA",
+  "dont_generate_book": true,
+  "custom_book_item": "mca:book_supporters",
+  "show_progress": false,
+  "allow_extensions": false,
+  "nameplate_color": "FFDD00"
+}

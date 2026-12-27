@@ -741,28 +741,70 @@ public class VillageManager extends WorldSavedData {
             BlockPos expandedMin = min.add(-margin, -2, -margin);
             BlockPos expandedMax = max.add(margin, 4, margin);
 
-            int buildingId = -1;
+            List<Room> rooms = RoomDetector.detect(world, expandedMin, expandedMax, anchor);
+            String resolvedType = RoomTypeResolver.resolve(type.getName(), rooms, beds);
+            Building oldMatch = null;
             for (Building old : oldBuildings.values()) {
-                if (usedIds.contains(old.getId()) || !old.getType().equals(type.getName())) {
+                if (usedIds.contains(old.getId())) {
+                    continue;
+                }
+                if (!old.isTypeOverridden() && !old.getType().equals(resolvedType)) {
                     continue;
                 }
                 if (old.getAnchor().distanceSq(anchor) <= SCAN_DISTANCE_SQ) {
-                    buildingId = old.getId();
+                    oldMatch = old;
                     break;
                 }
             }
-            if (buildingId < 0) {
+            int buildingId;
+            if (oldMatch != null) {
+                buildingId = oldMatch.getId();
+                if (oldMatch.isTypeOverridden()) {
+                    resolvedType = oldMatch.getType();
+                }
+            } else {
                 buildingId = village.getNextBuildingId();
             }
             usedIds.add(buildingId);
-            List<Room> rooms = RoomDetector.detect(world, expandedMin, expandedMax, anchor);
-            newBuildings.add(new Building(buildingId, type.getName(), anchor, expandedMin, expandedMax, beds, rooms));
+            Building newBuilding = new Building(buildingId, resolvedType, anchor, expandedMin, expandedMax, beds, rooms);
+            if (oldMatch != null && oldMatch.isTypeOverridden()) {
+                newBuilding.setTypeOverridden(true);
+            }
+            newBuildings.add(newBuilding);
         }
 
         village.replaceBuildings(mergeGroupedBuildings(newBuildings));
         village.setLastScanTime(world.getTotalWorldTime());
         assignHomes(world, village);
         markDirty();
+    }
+
+    /**
+     * 对应 26.2 BuildingPolymorph 的手动纠正功能：将附近最近的建筑改为指定类型。
+     */
+    public Building retypeNearestBuilding(World world, BlockPos pos, String typeName) {
+        Village village = findNearestVillage(pos, 64);
+        if (village == null || BuildingTypes.getByName(typeName) == null) {
+            return null;
+        }
+        Building nearest = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Building building : village.getBuildings().values()) {
+            double distance = building.getAnchor().distanceSq(pos);
+            if (building.contains(pos)) {
+                distance = 0.0D;
+            }
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                nearest = building;
+            }
+        }
+        if (nearest == null || bestDistance > 64.0D * 64.0D) {
+            return null;
+        }
+        Building changed = village.setBuildingType(nearest.getId(), typeName);
+        markDirty();
+        return changed;
     }
 
     /**
@@ -799,8 +841,12 @@ public class VillageManager extends WorldSavedData {
                             Math.max(one.getMax().getZ(), two.getMax().getZ()));
                     List<Room> mergedRooms = new ArrayList<>(one.getRooms());
                     mergedRooms.addAll(two.getRooms());
-                    result.set(i, new Building(one.getId(), one.getType(), one.getAnchor(), min, max,
-                            one.getBeds() + two.getBeds(), mergedRooms));
+                    Building merged = new Building(one.getId(), one.getType(), one.getAnchor(), min, max,
+                            one.getBeds() + two.getBeds(), mergedRooms);
+                    if (one.isTypeOverridden() || two.isTypeOverridden()) {
+                        merged.setTypeOverridden(true);
+                    }
+                    result.set(i, merged);
                     result.remove(j);
                     changed = true;
                     break outer;
@@ -808,6 +854,228 @@ public class VillageManager extends WorldSavedData {
             }
         }
         return result;
+    }
+
+    /**
+     * 蓝图地图手动扫描/更新房间的结果。
+     */
+    public static final class RoomScanOutcome {
+        public enum Status {
+            SUCCESS,
+            REQUIRES_TYPE,
+            FAILED
+        }
+
+        private final Status status;
+        private final int buildingId;
+        private final List<String> matchingTypes;
+        private final String messageKey;
+        private final boolean created;
+
+        private RoomScanOutcome(Status status, int buildingId, List<String> matchingTypes,
+                                String messageKey, boolean created) {
+            this.status = status;
+            this.buildingId = buildingId;
+            this.matchingTypes = matchingTypes == null
+                    ? Collections.<String>emptyList() : new ArrayList<>(matchingTypes);
+            this.messageKey = messageKey;
+            this.created = created;
+        }
+
+        public static RoomScanOutcome success(int buildingId, boolean created, String messageKey) {
+            return new RoomScanOutcome(Status.SUCCESS, buildingId, null, messageKey, created);
+        }
+
+        public static RoomScanOutcome requires(int buildingId, List<String> matchingTypes, boolean created) {
+            return new RoomScanOutcome(Status.REQUIRES_TYPE, buildingId, matchingTypes, null, created);
+        }
+
+        public static RoomScanOutcome failed(String messageKey) {
+            return new RoomScanOutcome(Status.FAILED, -1, null, messageKey, false);
+        }
+
+        public Status getStatus() {
+            return status;
+        }
+
+        public int getBuildingId() {
+            return buildingId;
+        }
+
+        public List<String> getMatchingTypes() {
+            return matchingTypes;
+        }
+
+        public String getMessageKey() {
+            return messageKey;
+        }
+
+        public boolean isCreated() {
+            return created;
+        }
+    }
+
+    public static Map<String, Integer> aggregateRoomPoi(Building building) {
+        Map<String, Integer> combined = new LinkedHashMap<>();
+        if (building == null) {
+            return combined;
+        }
+        for (Room room : building.getRooms()) {
+            for (Map.Entry<String, Integer> entry : room.getPoiCounts().entrySet()) {
+                Integer current = combined.get(entry.getKey());
+                combined.put(entry.getKey(), current == null ? entry.getValue() : current + entry.getValue());
+            }
+        }
+        return combined;
+    }
+
+    public static Map<String, Integer> aggregateRoomsPoi(List<Room> rooms) {
+        Map<String, Integer> combined = new LinkedHashMap<>();
+        if (rooms != null) {
+            for (Room room : rooms) {
+                for (Map.Entry<String, Integer> entry : room.getPoiCounts().entrySet()) {
+                    Integer current = combined.get(entry.getKey());
+                    combined.put(entry.getKey(), current == null ? entry.getValue() : current + entry.getValue());
+                }
+            }
+        }
+        return combined;
+    }
+
+    public List<String> getPolymorphChoices(Village village, int buildingId) {
+        Building building = village == null ? null : village.getBuilding(buildingId);
+        if (building == null) {
+            return new ArrayList<>();
+        }
+        return BuildingTypes.getPolymorphChoices(aggregateRoomPoi(building), building.getType());
+    }
+
+    public RoomScanOutcome scanRoomAt(World world, Village village, BlockPos pos, int expectedId,
+                                      boolean addNew, String forcedType) {
+        if (village == null) {
+            return RoomScanOutcome.failed("blueprint.scan.not_in_building");
+        }
+        Building target = expectedId >= 0 ? village.getBuilding(expectedId) : null;
+        if (target == null) {
+            for (Building building : village.getBuildings().values()) {
+                if (building.contains(pos)) {
+                    target = building;
+                    break;
+                }
+            }
+        }
+        String chosen = forcedType;
+        if (chosen != null && BuildingTypes.getByName(chosen) == null) {
+            chosen = null;
+        }
+        if (target != null) {
+            if (expectedId >= 0) {
+                BlockPos scanMin = new BlockPos(target.getMin().getX() - 2, Math.max(1, target.getMin().getY() - 1),
+                        target.getMin().getZ() - 2);
+                BlockPos scanMax = new BlockPos(target.getMax().getX() + 2, Math.min(254, target.getMax().getY() + 3),
+                        target.getMax().getZ() + 2);
+                RoomScanner.ScanResult refreshed = RoomScanner.scanDetailed(world, scanMin, scanMax, target.getAnchor());
+                if (refreshed.isEnclosed() && refreshed.getSurfaceCells() > 0 && !refreshed.getRooms().isEmpty()) {
+                    target.setRooms(refreshed.getRooms());
+                    int bedBlocks = 0;
+                    for (Room room : target.getRooms()) {
+                        bedBlocks += room.getPoiCounts().containsKey("#minecraft:beds")
+                                ? room.getPoiCounts().get("#minecraft:beds") : 0;
+                    }
+                    target.setBeds(bedBlocks <= 0 ? 0 : Math.max(1, bedBlocks / 2));
+                }
+            }
+            List<String> matches = BuildingTypes.getMatchingTypes(aggregateRoomPoi(target));
+            if (chosen == null) {
+                if (matches.size() > 1) {
+                    return RoomScanOutcome.requires(target.getId(), matches, false);
+                }
+                if (matches.size() == 1) {
+                    chosen = matches.get(0);
+                } else {
+                    chosen = target.getType() == null ? "building" : target.getType();
+                }
+            }
+            village.setBuildingType(target.getId(), chosen);
+            markDirty();
+            return RoomScanOutcome.success(target.getId(), false, "blueprint.scan.identical");
+        }
+        if (!addNew) {
+            return RoomScanOutcome.failed("blueprint.scan.not_in_building");
+        }
+        BlockPos min = new BlockPos(pos.getX() - 12, Math.max(1, pos.getY() - 6), pos.getZ() - 12);
+        BlockPos max = new BlockPos(pos.getX() + 12, Math.min(254, pos.getY() + 10), pos.getZ() + 12);
+        RoomScanner.ScanResult result = RoomScanner.scanDetailed(world, min, max, pos);
+        if (!result.isEnclosed() || result.getSurfaceCells() <= 0 || result.getRooms().isEmpty()) {
+            return RoomScanOutcome.failed("blueprint.scan.too_small");
+        }
+        List<Room> rooms = result.getRooms();
+        Map<String, Integer> counts = aggregateRoomsPoi(rooms);
+        List<String> matches = BuildingTypes.getMatchingTypes(counts);
+        if (chosen == null) {
+            if (matches.size() > 1) {
+                return RoomScanOutcome.requires(-1, matches, true);
+            }
+            chosen = matches.size() == 1 ? matches.get(0) : "building";
+        }
+        int minX = Integer.MAX_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        int maxZ = Integer.MIN_VALUE;
+        for (Room room : rooms) {
+            minX = Math.min(minX, room.getMin().getX());
+            minY = Math.min(minY, room.getMin().getY());
+            minZ = Math.min(minZ, room.getMin().getZ());
+            maxX = Math.max(maxX, room.getMax().getX());
+            maxY = Math.max(maxY, room.getMax().getY());
+            maxZ = Math.max(maxZ, room.getMax().getZ());
+        }
+        int beds = (counts.containsKey("#minecraft:beds") ? counts.get("#minecraft:beds") : 0) / 2;
+        if (beds <= 0 && counts.containsKey("#minecraft:beds")) {
+            beds = 1;
+        }
+        Building building = new Building(village.getNextBuildingId(), chosen, pos,
+                new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ), beds, rooms);
+        building.setTypeOverridden(true);
+        village.addBuilding(building);
+        markDirty();
+        return RoomScanOutcome.success(building.getId(), true, "blueprint.buildingAdded");
+    }
+
+    public boolean removeBuilding(Village village, int buildingId) {
+        if (village == null || village.getBuilding(buildingId) == null) {
+            return false;
+        }
+        village.removeBuilding(buildingId);
+        markDirty();
+        return true;
+    }
+
+    public boolean removeRoom(Village village, int buildingId, int roomIndex) {
+        Building building = village == null ? null : village.getBuilding(buildingId);
+        if (building == null || !building.removeRoom(roomIndex)) {
+            return false;
+        }
+        markDirty();
+        return true;
+    }
+
+    public boolean setBuildingType(Village village, int buildingId, String typeName) {
+        if (village == null || BuildingTypes.getByName(typeName) == null || village.getBuilding(buildingId) == null) {
+            return false;
+        }
+        village.setBuildingType(buildingId, typeName);
+        markDirty();
+        return true;
+    }
+
+    public void fullRescan(World world, Village village) {
+        if (world == null || village == null) {
+            return;
+        }
+        scanVillage(world, village);
     }
 
     private void assignHomes(World world, Village village) {

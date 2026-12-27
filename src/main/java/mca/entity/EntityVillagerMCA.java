@@ -276,7 +276,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     @Override
     public boolean attackEntityAsMob(@Nonnull Entity entityIn) {
         super.attackEntityAsMob(entityIn);
-        return entityIn.attackEntityFrom(DamageSource.causeMobDamage(this), this.getProfessionForge() == ProfessionsMCA.guard ? 9.0F : 2.0F);
+        return entityIn.attackEntityFrom(DamageSource.causeMobDamage(this), ProfessionsMCA.isMilitaryProfession(this.getProfessionForge()) ? 9.0F : 2.0F);
     }
 
     @Override
@@ -452,8 +452,8 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
 
     @Override
     protected void damageEntity(@Nonnull DamageSource damageSource, float damageAmount) {
-        // Guards take 50% less damage
-        if (getProfessionForge() == ProfessionsMCA.guard) {
+        // Guards, archers and mercenaries take 50% less damage
+        if (ProfessionsMCA.isMilitaryProfession(getProfessionForge())) {
             damageAmount *= 0.50;
         }
         super.damageEntity(damageSource, damageAmount);
@@ -738,7 +738,8 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         ITextComponent careerName = new TextComponentTranslation("entity.Villager." + getVanillaCareer().getName());
         EnumAgeState age = EnumAgeState.byId(get(AGE_STATE));
         String professionName = age != EnumAgeState.ADULT ? age.localizedName() : careerName.getUnformattedText();
-        String color = this.getProfessionForge() == ProfessionsMCA.bandit ? Constants.Color.RED : this.getProfessionForge() == ProfessionsMCA.guard ? Constants.Color.GREEN : "";
+        String color = this.getProfessionForge() == ProfessionsMCA.outlaw ? Constants.Color.RED
+                : ProfessionsMCA.isMilitaryProfession(this.getProfessionForge()) ? Constants.Color.GREEN : "";
 
         return new TextComponentString(String.format("%1$s%2$s%3$s (%4$s)", color, MCA.getConfig().villagerChatPrefix, get(VILLAGER_NAME), professionName));
     }
@@ -1624,7 +1625,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     }
 
     private void onEachServerUpdate() {
-        if (getProfessionForge() == ProfessionsMCA.guard && (this.ticksExisted <= 5 || this.ticksExisted % 20 == 0)) {
+        if (ProfessionsMCA.isMilitaryProfession(getProfessionForge()) && (this.ticksExisted <= 5 || this.ticksExisted % 20 == 0)) {
             removeExternalAvoidTasks();
         }
 
@@ -1686,8 +1687,11 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         this.tasks.addTask(0, new EntityAIProcreate(this));
         this.tasks.addTask(5, new EntityAIGoWorkplace(this));
         this.tasks.addTask(5, new EntityAIGoHangout(this));
+        this.tasks.addTask(6, new EntityAIEnterFavoredBuilding(this));
+        this.tasks.addTask(6, new EntityAIPlayMusic(this));
         this.tasks.addTask(4, new EntityAIMCAOpenDoor(this, true));
         this.tasks.addTask(1, new EntityAISleeping(this));
+        this.tasks.addTask(2, new EntityAISeekIndoorShelter(this));
         this.tasks.addTask(3, new EntityAIGreetPlayer(this));
     }
 
@@ -1753,7 +1757,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     }
 
     public void removeExternalAvoidTasks() {
-        if (getProfessionForge() == ProfessionsMCA.guard) {
+        if (ProfessionsMCA.isMilitaryProfession(getProfessionForge())) {
             removeCertainTasks(EntityAIAvoidEntity.class);
         }
     }
@@ -1807,7 +1811,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
             this.targetTasks.addTask(1, new EntityAINearestAttackableTarget<>(this, EntityZombieVillagerMCA.class, 10, true, false, null));
             this.targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityVillagerMCA.class, 10, false, false, BANDIT_TARGET_SELECTOR));
             this.targetTasks.addTask(3, new EntityAINearestAttackableTarget<>(this, EntityPlayer.class, true));
-        } else if (getProfessionForge() == ProfessionsMCA.guard) {
+        } else if (ProfessionsMCA.isMilitaryProfession(getProfessionForge())) {
             removeExternalAvoidTasks();
 
             this.tasks.addTask(0, new EntityAISwimming(this));
@@ -1877,7 +1881,8 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     }
 
     private boolean isGuardArcher() {
-        return getProfessionForge() == ProfessionsMCA.guard && ProfessionsMCA.isGuardArcherCareer(getVanillaCareer());
+        return getProfessionForge() == ProfessionsMCA.archer
+                || (getProfessionForge() == ProfessionsMCA.guard && ProfessionsMCA.isGuardArcherCareer(getVanillaCareer()));
     }
 
     private boolean isBanditArcher() {

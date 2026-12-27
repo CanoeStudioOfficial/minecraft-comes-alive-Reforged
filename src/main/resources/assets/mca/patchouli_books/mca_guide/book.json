@@ -2,8 +2,8 @@
   "name": "mca.guide.name",
   "landing_text": "mca.guide.desc",
   "version": 1,
-  "model": "mca:mcaguide",
   "creative_tab": "MCA",
   "show_progress": false,
-  "nameplate_color": "008cff"
+  "nameplate_color": "008cff",
+  "allow_extensions": false
 }

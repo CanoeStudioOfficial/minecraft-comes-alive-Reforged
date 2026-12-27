@@ -93,6 +93,92 @@ public final class McaDestinyManager {
         }
     }
 
+    /**
+     * 26.2 Destiny 的“传送至已有结构”流程（1.12 原版结构映射）。
+     */
+    public static void teleportToStructure(EntityPlayerMP player, String destinationKey, String playerName, EnumGender preference) {
+        if (player == null || destinationKey == null || player.world.isRemote) {
+            return;
+        }
+        PlayerSaveData data = PlayerSaveData.get(player);
+        if (data.isHasChosenDestiny() || data.isDestinyInProgress()) {
+            return;
+        }
+        ItemStack crystalBall = findCrystalBall(player);
+        if (crystalBall.isEmpty()) {
+            return;
+        }
+        String structureName = getVanillaStructureName(destinationKey);
+        if (structureName == null) {
+            return;
+        }
+        if (player.dimension != 0) {
+            player.sendMessage(new TextComponentTranslation("notify.setup.teleport_overworld"));
+            return;
+        }
+        if (preference != null) {
+            data.setGenderPreference(preference);
+        }
+        if (playerName != null && !playerName.trim().isEmpty()) {
+            data.setPlayerName(playerName);
+        }
+        data.setDestinyInProgress(true);
+        BlockPos found;
+        try {
+            found = player.world.findNearestStructure(structureName, player.getPosition(), false);
+        } catch (Exception e) {
+            found = null;
+        }
+        if (found == null) {
+            data.setDestinyInProgress(false);
+            player.sendMessage(new TextComponentTranslation("notify.setup.structure_not_found",
+                    new TextComponentTranslation("gui.button.destiny." + destinationKey)));
+            return;
+        }
+        BlockPos top = player.world.getTopSolidOrLiquidBlock(found);
+        int x = top.getX();
+        int z = top.getZ();
+        int y = Math.max(1, top.getY() + 1);
+        while (y < 254 && (!player.world.isAirBlock(new BlockPos(x, y, z)) || !player.world.isAirBlock(new BlockPos(x, y + 1, z)))) {
+            y++;
+        }
+        if (y >= 254) {
+            y = 253;
+        }
+        if (player.world instanceof WorldServer) {
+            ((WorldServer) player.world).getChunkProvider().provideChunk(x >> 4, z >> 4);
+        }
+        player.setPositionAndUpdate(x + 0.5D, y, z + 0.5D);
+        data.setDestinyInProgress(false);
+        data.setHasChosenDestiny(true);
+        consumeCrystalBall(player, crystalBall);
+        player.sendMessage(new TextComponentTranslation("notify.setup.teleporting",
+                new TextComponentTranslation("gui.button.destiny." + destinationKey)));
+        if (player.world instanceof WorldServer) {
+            ((WorldServer) player.world).spawnParticle(EnumParticleTypes.PORTAL, player.posX, player.posY + 1.0D, player.posZ,
+                    30, 0.5D, 0.5D, 0.5D, 0.1D);
+        }
+    }
+
+    private static String getVanillaStructureName(String key) {
+        switch (key.toLowerCase(java.util.Locale.ROOT)) {
+            case "village":
+                return "Village";
+            case "stronghold":
+                return "Stronghold";
+            case "temple":
+                return "Temple";
+            case "mineshaft":
+                return "Mineshaft";
+            case "mansion":
+                return "Mansion";
+            case "monument":
+                return "Monument";
+            default:
+                return null;
+        }
+    }
+
     private static String getStructureId(EnumSetupType type) {
         switch (type) {
             case ALONE:

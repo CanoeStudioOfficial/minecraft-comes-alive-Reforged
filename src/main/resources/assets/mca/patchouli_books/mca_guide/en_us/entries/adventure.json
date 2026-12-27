@@ -1,0 +1,15 @@
+{
+  "name": "Quests & Destinations",
+  "icon": "mca:adventurer_journal",
+  "category": "adventure",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Villagers with adventurous professions offer quests to explore, patrol, scout or hunt. Open the Adventurer Journal to track active quests, chain progress and completed tasks.$(br)Quest locations are marked in the world and can lead you to useful loot and discoveries."
+    },
+    {
+      "type": "text",
+      "text": "Use the Destiny selection in the setup screen to choose where to begin your story, including a village, stronghold, temple, mineshaft, mansion or monument."
+    }
+  ]
+}

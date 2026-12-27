@@ -41,7 +41,7 @@ public class EntityAISleeping extends AbstractEntityAIChore {
             return false;
         }
 
-        if (time > (villager.getProfessionForge() == ProfessionsMCA.guard ? 14000 : 12000) && time < 23000) {
+        if (VillagerSchedule.isRestTime(villager)) {
             return true;
         } else {
             //wake up if still sleeping

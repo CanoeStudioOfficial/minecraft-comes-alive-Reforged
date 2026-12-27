@@ -22,6 +22,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -39,6 +40,7 @@ public class CommandMCA extends CommandBase {
         SEPARATE("separate", 0, false, "/mca separate", "Ends your marriage."),
         APPEARANCE("appearance", 0, false, "/mca appearance", "Customizes your modern MCA appearance."),
         MAIL("mail", 0, false, "/mca mail", "Receives your mail."),
+        BUILDING("building", 1, false, "/mca building <type>", "Changes the type of the nearest MCA village building."),
         ADMIN("admin", -1, false, "/mca admin <subcommand>", "Runs an administrative MCA subcommand.");
 
         private final String name;
@@ -233,6 +235,20 @@ public class CommandMCA extends CommandBase {
                         }
                     }
                     break;
+                case BUILDING:
+                    String buildingType = arguments[0].toLowerCase(Locale.ROOT);
+                    if (mca.village.BuildingTypes.getByName(buildingType) == null) {
+                        sendMessage(player, "Unknown building type: " + buildingType);
+                        break;
+                    }
+                    mca.village.Building changedBuilding = mca.village.VillageManager.get(player.world)
+                            .retypeNearestBuilding(player.world, player.getPosition(), buildingType);
+                    if (changedBuilding == null) {
+                        sendMessage(player, "No MCA village building found nearby.");
+                    } else {
+                        sendMessage(player, "Building #" + changedBuilding.getId() + " is now " + changedBuilding.getType() + ".");
+                    }
+                    break;
                 case REJECT:
                     target = server.getPlayerList().getPlayerByUsername(arguments[0]);
                     if (target != null) {
@@ -278,6 +294,13 @@ public class CommandMCA extends CommandBase {
         Subcommand subcommand = Subcommand.byName(args[0]);
         if (subcommand != null && subcommand.playerArgument && args.length == 2) {
             return getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+        }
+        if (subcommand == Subcommand.BUILDING && args.length == 2) {
+            List<String> types = new ArrayList<>();
+            for (mca.village.BuildingType type : mca.village.BuildingTypes.getTypes()) {
+                types.add(type.getName());
+            }
+            return getListOfStringsMatchingLastWord(args, types);
         }
 
         return Collections.emptyList();
@@ -464,9 +487,23 @@ public class CommandMCA extends CommandBase {
             sendMessage(player, "- Building #" + building.getId() + " " + building.getType()
                     + " floors=" + building.getFloorCount() + " rooms=" + building.getRooms().size());
             for (mca.village.Room room : building.getRooms()) {
+                StringBuilder poi = new StringBuilder();
+                for (java.util.Map.Entry<String, Integer> entry : room.getPoiCounts().entrySet()) {
+                    if (poi.length() > 0) {
+                        poi.append(", ");
+                    }
+                    poi.append(entry.getKey()).append("=").append(entry.getValue());
+                    if (poi.length() > 120) {
+                        poi.append("...");
+                        break;
+                    }
+                }
                 sendMessage(player, "  * " + room.getType() + " floor=" + room.getFloor()
+                        + ".." + room.getTopFloor() + " cells=" + room.getCellArea()
+                        + " connectors=" + room.getConnectors().size()
                         + " min=" + room.getMin().getX() + "," + room.getMin().getY() + "," + room.getMin().getZ()
-                        + " max=" + room.getMax().getX() + "," + room.getMax().getY() + "," + room.getMax().getZ());
+                        + " max=" + room.getMax().getX() + "," + room.getMax().getY() + "," + room.getMax().getZ()
+                        + (poi.length() > 0 ? " poi=[" + poi + "]" : ""));
                 total++;
             }
         }
@@ -575,6 +612,9 @@ public class CommandMCA extends CommandBase {
 
     private net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession resolveProfession(String raw) {
         String id = raw.indexOf(':') >= 0 ? raw : "mca:" + raw;
+        if ("mca:bandit".equalsIgnoreCase(id)) {
+            id = "mca:outlaw";
+        }
         return mca.core.minecraft.ProfessionsMCA.registry.getValue(new net.minecraft.util.ResourceLocation(id));
     }
 

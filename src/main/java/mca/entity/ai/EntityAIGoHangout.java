@@ -28,9 +28,7 @@ public class EntityAIGoHangout extends AbstractEntityAIChore {
             return false;
         }
 
-        long time = villager.world.getWorldTime() % 24000L;
-
-        if (time < 9000 || time > 11000) {
+        if (!VillagerSchedule.isMeetTime(villager)) {
             //spare time is over, villager will start going home
             atHangout = false;
             return false;
@@ -73,7 +71,6 @@ public class EntityAIGoHangout extends AbstractEntityAIChore {
     }
 
     private boolean isHangoutTime() {
-        long time = villager.world.getWorldTime() % 24000L;
-        return time >= 9000L && time <= 11000L;
+        return VillagerSchedule.isMeetTime(villager);
     }
 }

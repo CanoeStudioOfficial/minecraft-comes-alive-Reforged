@@ -416,7 +416,7 @@ public class API {
     public static void addButtons(String guiKey, @Nullable EntityVillagerMCA villager, EntityPlayer player, GuiScreen screen) {
         List<GuiButton> buttonList = ObfuscationReflectionHelper.getPrivateValue(GuiScreen.class, screen, Constants.GUI_SCREEN_BUTTON_LIST_FIELD_INDEX);
         for (APIButton b : buttonMap.get(guiKey)) {
-            GuiButtonEx guiButton = new GuiButtonEx(screen, b);
+            GuiButtonEx guiButton = new mca.client.gui.component.McaButtonEx(screen, b, villager, player);
             buttonList.add(guiButton);
 
             // Ensure that if a constraint is attached to the button

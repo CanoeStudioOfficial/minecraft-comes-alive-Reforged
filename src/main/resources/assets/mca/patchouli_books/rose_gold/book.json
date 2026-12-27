@@ -1,0 +1,12 @@
+{
+  "name": "item.book_rose_gold.name",
+  "landing_text": "mca.books.rose_gold.author",
+  "version": 1,
+  "model": "mca:book_rose_gold",
+  "creative_tab": "MCA",
+  "dont_generate_book": true,
+  "custom_book_item": "mca:book_rose_gold",
+  "show_progress": false,
+  "allow_extensions": false,
+  "nameplate_color": "FFAA00"
+}

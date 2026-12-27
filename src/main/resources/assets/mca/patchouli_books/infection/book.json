@@ -1,0 +1,12 @@
+{
+  "name": "item.book_infection.name",
+  "landing_text": "mca.books.infection.author",
+  "version": 1,
+  "model": "mca:book_infection",
+  "creative_tab": "MCA",
+  "dont_generate_book": true,
+  "custom_book_item": "mca:book_infection",
+  "show_progress": false,
+  "allow_extensions": false,
+  "nameplate_color": "00AA00"
+}

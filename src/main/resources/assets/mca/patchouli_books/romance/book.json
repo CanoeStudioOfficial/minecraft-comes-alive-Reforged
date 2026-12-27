@@ -1,0 +1,12 @@
+{
+  "name": "item.book_romance.name",
+  "landing_text": "mca.books.romance.author",
+  "version": 1,
+  "model": "mca:book_romance",
+  "creative_tab": "MCA",
+  "dont_generate_book": true,
+  "custom_book_item": "mca:book_romance",
+  "show_progress": false,
+  "allow_extensions": false,
+  "nameplate_color": "FF55FF"
+}

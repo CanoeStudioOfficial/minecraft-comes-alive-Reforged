@@ -1,0 +1,47 @@
+{
+  "name": "Relationships and You",
+  "icon": "mca:book_romance",
+  "category": "chapter",
+  "pages": [
+    {
+      "type": "text",
+      "text": "$(l)Introduction$(reset)$(br)Interaction is key to building relationships and finding the love of your life. I've happily written this book in order to share my knowledge of interaction, love, and, unfortunately, divorce, to anyone who may need a little push in the right direction."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Personalities$(reset)$(br)When speaking to any villager, you'll notice they have a personality. Pay close attention to this! Some people like jokes more, some love a hug. Some personalities are more obvious than others. Hover over the personality to see some hints."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Moods$(reset)$(br)Every person has a mood, which is always apparent when speaking to them. Moods can change throughout the day, and determine how likely a villager is to like certain interactions."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Moods 2$(reset)$(br)The death of a villager seems to put those nearby in bad moods. Taxing also gradually decreases the moods of everyone. Gifts and successful interactions are known to boost moods."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Interacting$(reset)$(br)Choose wisely when interacting with a villager, based on their mood and personality! If choosing a romantic interaction, be sure that the villager you are talking to likes you a lot."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Interacting pt. 2$(reset)$(br)Don't be annoying! Talking to someone for too long will bore them, and your interactions may stop succeeding. If this happens, simply wait some time before trying to talk to them again."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Gifts$(reset)$(br)Gifts are another great way to win someone's friendship. But again, be careful who you gift what. A fisherman loves fish, but oh my, don't ever gift a smelly fish to a noble lady."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Marriage$(reset)$(br)To get married, simply gift a villager a wedding ring once you feel you have reached the highest relationship level."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Divorce$(reset)$(br)Unfortunately, sometimes it is best to split from your spouse and move on. To do this, look for a cleric to get divorce papers. Then talk to your spouse."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Divorce pt. 2$(reset)$(br)Alternatively you can end the marriage without papers, they will not be happy tho."
+    }
+  ]
+}

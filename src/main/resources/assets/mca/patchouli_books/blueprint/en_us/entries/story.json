@@ -1,0 +1,27 @@
+{
+  "name": "Construction work",
+  "icon": "mca:book_blueprint",
+  "category": "chapter",
+  "pages": [
+    {
+      "type": "text",
+      "text": "We villager can farm. We can smith tools and armor. We can read, brew, enchant and so much more. But there is one thing we lack the knowledge for: construction!"
+    },
+    {
+      "type": "text",
+      "text": "On your journey, you probably come across several villages full of small, impractical, and barely decorated houses. How should a village ever evolve into something bigger?"
+    },
+    {
+      "type": "text",
+      "text": "$(l)Blueprint$(reset)$(br)That's why I'm wandering across the planet, helping villages I encounter on my travels. And you could too! Craft yourself a blueprint using blue dye and paper and check out the catalog of buildings every village needs but can't build on their own."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Requirements$(reset)$(br)A buildings usually requires a minimum size. You can't just plug everything into a shed. Then you have to make sure that all the block requirements are fulfilled."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Finish$(reset)$(br)Once done, hit 'Add Building' and watch how villagers integrate it into the village."
+    }
+  ]
+}

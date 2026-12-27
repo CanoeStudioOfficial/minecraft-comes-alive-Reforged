@@ -260,6 +260,41 @@ public class Village {
         return buildings.get(id);
     }
 
+    public Building setBuildingType(int id, String type) {
+        Building building = buildings.get(id);
+        if (building != null) {
+            building.setType(type);
+            building.setTypeOverridden(true);
+        }
+        return building;
+    }
+
+    public Building addBuilding(Building building) {
+        if (building == null) {
+            return null;
+        }
+        buildings.put(building.getId(), building);
+        nextBuildingId = Math.max(nextBuildingId, building.getId() + 1);
+        recalculateBeds();
+        return building;
+    }
+
+    public Building removeBuilding(int id) {
+        Building removed = buildings.remove(id);
+        if (removed != null) {
+            recalculateBeds();
+        }
+        return removed;
+    }
+
+    private void recalculateBeds() {
+        int totalBeds = 0;
+        for (Building building : buildings.values()) {
+            totalBeds += building.getBeds();
+        }
+        this.beds = totalBeds;
+    }
+
     public void replaceBuildings(Collection<Building> newBuildings) {
         buildings.clear();
         int totalBeds = 0;

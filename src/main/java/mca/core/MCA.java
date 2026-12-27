@@ -37,7 +37,7 @@ import net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import org.apache.logging.log4j.Logger;
 
-@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, guiFactory = "mca.client.MCAGuiFactory", dependencies = "after:raids;required-after:retrofuturecore;required-after:retrofuturevillageandpillage;required-after:retrofuturetrailsandtales;required-after:retrofuturenetherupdate;required-after:retrofuturethewildupdate;required-after:retrofuturelushcave")
+@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, guiFactory = "mca.client.MCAGuiFactory", dependencies = "after:raids;required-after:patchouli;required-after:retrofuturecore;required-after:retrofuturevillageandpillage;required-after:retrofuturetrailsandtales;required-after:retrofuturenetherupdate;required-after:retrofuturethewildupdate;required-after:retrofuturelushcave")
 public class MCA {
     public static final String MODID = Tags.MOD_ID;
 

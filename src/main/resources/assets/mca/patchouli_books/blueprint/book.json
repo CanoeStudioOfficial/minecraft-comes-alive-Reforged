@@ -1,0 +1,12 @@
+{
+  "name": "item.book_blueprint.name",
+  "landing_text": "mca.books.blueprint.author",
+  "version": 1,
+  "model": "mca:book_blueprint",
+  "creative_tab": "MCA",
+  "dont_generate_book": true,
+  "custom_book_item": "mca:book_blueprint",
+  "show_progress": false,
+  "allow_extensions": false,
+  "nameplate_color": "0000EE"
+}

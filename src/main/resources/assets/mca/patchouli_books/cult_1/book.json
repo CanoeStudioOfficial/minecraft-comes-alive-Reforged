@@ -1,0 +1,12 @@
+{
+  "name": "item.book_cult_1.name",
+  "landing_text": "mca.books.cult_1.author",
+  "version": 1,
+  "model": "mca:book_cult_1",
+  "creative_tab": "MCA",
+  "dont_generate_book": true,
+  "custom_book_item": "mca:book_cult_1",
+  "show_progress": false,
+  "allow_extensions": false,
+  "nameplate_color": "AA0000"
+}

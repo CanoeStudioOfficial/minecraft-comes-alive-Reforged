@@ -15,11 +15,12 @@ import java.util.TreeMap;
  */
 public class Building {
     private final int id;
-    private final String type;
+    private String type;
+    private boolean typeOverridden;
     private final BlockPos anchor;
     private final BlockPos min;
     private final BlockPos max;
-    private final int beds;
+    private int beds;
     private final List<Room> rooms;
 
     public Building(int id, String type, BlockPos anchor, BlockPos min, BlockPos max, int beds) {
@@ -42,7 +43,7 @@ public class Building {
         for (int i = 0; i < roomList.tagCount(); i++) {
             rooms.add(Room.fromNbt(roomList.getCompoundTagAt(i)));
         }
-        return new Building(
+        Building building = new Building(
                 nbt.getInteger("id"),
                 nbt.getString("type"),
                 new BlockPos(nbt.getInteger("anchorX"), nbt.getInteger("anchorY"), nbt.getInteger("anchorZ")),
@@ -51,6 +52,8 @@ public class Building {
                 nbt.getInteger("beds"),
                 rooms
         );
+        building.typeOverridden = nbt.getBoolean("typeOverridden");
+        return building;
     }
 
     public NBTTagCompound writeToNbt() {
@@ -67,6 +70,7 @@ public class Building {
         nbt.setInteger("maxY", max.getY());
         nbt.setInteger("maxZ", max.getZ());
         nbt.setInteger("beds", beds);
+        nbt.setBoolean("typeOverridden", typeOverridden);
         NBTTagList roomList = new NBTTagList();
         for (Room room : rooms) {
             roomList.appendTag(room.writeToNbt());
@@ -81,6 +85,18 @@ public class Building {
 
     public String getType() {
         return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public boolean isTypeOverridden() {
+        return typeOverridden;
+    }
+
+    public void setTypeOverridden(boolean typeOverridden) {
+        this.typeOverridden = typeOverridden;
     }
 
     public BuildingType getTypeDefinition() {
@@ -101,6 +117,31 @@ public class Building {
 
     public int getBeds() {
         return beds;
+    }
+
+    public void setBeds(int beds) {
+        this.beds = Math.max(0, beds);
+    }
+
+    public void setRooms(List<Room> newRooms) {
+        rooms.clear();
+        if (newRooms != null) {
+            rooms.addAll(newRooms);
+        }
+    }
+
+    public boolean removeRoom(int index) {
+        if (index < 0 || index >= rooms.size() || rooms.size() <= 1) {
+            return false;
+        }
+        rooms.remove(index);
+        return true;
+    }
+
+    public void addRoom(Room room) {
+        if (room != null) {
+            rooms.add(room);
+        }
     }
 
     public boolean isHome() {

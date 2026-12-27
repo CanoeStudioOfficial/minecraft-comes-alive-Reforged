@@ -361,6 +361,8 @@
   "profession.set.none": "Alright, I will find myself a job soon.",
   "profession.set.guard": "I am honored to serve as a guard protecting this village.",
   "profession.set.archer": "I will join the defense of the village as an archer.",
+  "profession.set.mercenary": "I will fight for coin as a mercenary.",
+  "profession.set.outlaw": "I will live outside the village law as an outlaw.",
   "gift.cake.success/1": "What's this? A cake? Oh...oh my. I...need to find my spouse.",
   "gift.cake.success/2": "A cake! How thoughtful! I...wait, what's this odd feeling?",
   "gift.cake.success/3": "Finally, something that will help my marriage...",

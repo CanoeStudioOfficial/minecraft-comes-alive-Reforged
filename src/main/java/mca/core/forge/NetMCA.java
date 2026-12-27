@@ -91,6 +91,12 @@ public class NetMCA {
         INSTANCE.registerMessage(BlueprintSelectHandler.class, BlueprintSelect.class, 34, Side.SERVER);
         INSTANCE.registerMessage(SetPlayerAppearanceHandler.class, SetPlayerAppearance.class, 35, Side.SERVER);
         INSTANCE.registerMessage(SyncPlayerAppearanceHandler.class, SyncPlayerAppearance.class, 36, Side.CLIENT);
+        INSTANCE.registerMessage(DestinyTeleportHandler.class, DestinyTeleport.class, 37, Side.SERVER);
+        INSTANCE.registerMessage(BlueprintRequestHandler.class, BlueprintRequest.class, 38, Side.SERVER);
+        INSTANCE.registerMessage(BlueprintVillageResponseHandler.class, BlueprintVillageResponse.class, 39, Side.CLIENT);
+        INSTANCE.registerMessage(BlueprintActionHandler.class, BlueprintAction.class, 40, Side.SERVER);
+        INSTANCE.registerMessage(BuildingPolymorphHandler.class, BuildingPolymorph.class, 41, Side.CLIENT);
+        INSTANCE.registerMessage(BuildingPolymorphConfirmHandler.class, BuildingPolymorphConfirm.class, 42, Side.SERVER);
     }
 
     @SideOnly(Side.CLIENT)
@@ -1812,6 +1818,281 @@ public class NetMCA {
                     Dialogues.getInstance().selectAnswer((EntityVillagerMCA) entity, player, message.question, message.answer);
                 }
             });
+            return null;
+        }
+    }
+
+    public static class DestinyTeleport implements IMessage {
+        private String destination;
+        private String playerName;
+        private int genderPreferenceId;
+
+        public DestinyTeleport() {
+        }
+
+        public DestinyTeleport(String destination, String playerName, int genderPreferenceId) {
+            this.destination = destination;
+            this.playerName = playerName;
+            this.genderPreferenceId = genderPreferenceId;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, destination == null ? "" : destination);
+            ByteBufUtils.writeUTF8String(buf, playerName == null ? "" : playerName);
+            buf.writeInt(genderPreferenceId);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            destination = ByteBufUtils.readUTF8String(buf);
+            playerName = ByteBufUtils.readUTF8String(buf);
+            genderPreferenceId = buf.readInt();
+        }
+    }
+
+    public static class DestinyTeleportHandler implements IMessageHandler<DestinyTeleport, IMessage> {
+        @Override
+        public IMessage onMessage(DestinyTeleport message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> mca.structure.McaDestinyManager.teleportToStructure(
+                    player, message.destination, message.playerName,
+                    mca.enums.EnumGender.byId(message.genderPreferenceId)));
+            return null;
+        }
+    }
+
+    public static class BlueprintRequest implements IMessage {
+        @Override
+        public void toBytes(ByteBuf buf) {
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+        }
+    }
+
+    public static class BlueprintRequestHandler implements IMessageHandler<BlueprintRequest, IMessage> {
+        @Override
+        public IMessage onMessage(BlueprintRequest message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> mca.structure.BlueprintServer.handleRequest(player));
+            return null;
+        }
+    }
+
+    public static class BlueprintVillageResponse implements IMessage {
+        private boolean hasVillage;
+        private NBTTagCompound villageData;
+        private String rankName;
+        private int reputation;
+
+        public BlueprintVillageResponse() {
+        }
+
+        public BlueprintVillageResponse(boolean hasVillage, NBTTagCompound villageData, String rankName, int reputation) {
+            this.hasVillage = hasVillage;
+            this.villageData = villageData;
+            this.rankName = rankName;
+            this.reputation = reputation;
+        }
+
+        public boolean hasVillage() {
+            return hasVillage;
+        }
+
+        public NBTTagCompound getVillageData() {
+            return villageData;
+        }
+
+        public String getRankName() {
+            return rankName;
+        }
+
+        public int getReputation() {
+            return reputation;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(hasVillage);
+            if (hasVillage) {
+                buf.writeInt(reputation);
+                ByteBufUtils.writeUTF8String(buf, rankName == null ? "PEASANT" : rankName);
+                ByteBufUtils.writeTag(buf, villageData);
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            hasVillage = buf.readBoolean();
+            if (hasVillage) {
+                reputation = buf.readInt();
+                rankName = ByteBufUtils.readUTF8String(buf);
+                villageData = ByteBufUtils.readTag(buf);
+            }
+        }
+    }
+
+    public static class BlueprintVillageResponseHandler implements IMessageHandler<BlueprintVillageResponse, IMessage> {
+        @Override
+        public IMessage onMessage(BlueprintVillageResponse message, MessageContext ctx) {
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc.currentScreen instanceof mca.client.gui.GuiBlueprint) {
+                    ((mca.client.gui.GuiBlueprint) mc.currentScreen).applySnapshot(message);
+                } else if (mc.currentScreen instanceof mca.client.gui.GuiBuildingPolymorph) {
+                    // 正在选择建筑类型时不要用快照替换当前界面
+                } else if (message.hasVillage()) {
+                    mca.client.gui.GuiBlueprint gui = new mca.client.gui.GuiBlueprint();
+                    mc.displayGuiScreen(gui);
+                    gui.applySnapshot(message);
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class BlueprintAction implements IMessage {
+        private String action;
+        private int expectedId;
+        private String data;
+        private BlockPos pos;
+
+        public BlueprintAction() {
+        }
+
+        public BlueprintAction(String action, int expectedId, String data, BlockPos pos) {
+            this.action = action;
+            this.expectedId = expectedId;
+            this.data = data;
+            this.pos = pos;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, action == null ? "" : action);
+            buf.writeInt(expectedId);
+            ByteBufUtils.writeUTF8String(buf, data == null ? "" : data);
+            buf.writeBoolean(pos != null);
+            if (pos != null) {
+                buf.writeLong(pos.toLong());
+            }
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            action = ByteBufUtils.readUTF8String(buf);
+            expectedId = buf.readInt();
+            data = ByteBufUtils.readUTF8String(buf);
+            pos = buf.readBoolean() ? BlockPos.fromLong(buf.readLong()) : null;
+        }
+    }
+
+    public static class BlueprintActionHandler implements IMessageHandler<BlueprintAction, IMessage> {
+        @Override
+        public IMessage onMessage(BlueprintAction message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> mca.structure.BlueprintServer.handleAction(
+                    player, message.action, message.expectedId, message.data, message.pos));
+            return null;
+        }
+    }
+
+    public static class BuildingPolymorph implements IMessage {
+        private List<String> types;
+        private BlockPos pos;
+        private String action;
+        private int expectedId;
+
+        public BuildingPolymorph() {
+        }
+
+        public BuildingPolymorph(List<String> types, BlockPos pos, String action, int expectedId) {
+            this.types = types;
+            this.pos = pos;
+            this.action = action;
+            this.expectedId = expectedId;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(types == null ? 0 : types.size());
+            if (types != null) {
+                for (String type : types) {
+                    ByteBufUtils.writeUTF8String(buf, type);
+                }
+            }
+            buf.writeLong(pos == null ? 0L : pos.toLong());
+            ByteBufUtils.writeUTF8String(buf, action == null ? "" : action);
+            buf.writeInt(expectedId);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            int size = buf.readInt();
+            types = new ArrayList<>();
+            for (int i = 0; i < size; i++) {
+                types.add(ByteBufUtils.readUTF8String(buf));
+            }
+            pos = BlockPos.fromLong(buf.readLong());
+            action = ByteBufUtils.readUTF8String(buf);
+            expectedId = buf.readInt();
+        }
+    }
+
+    public static class BuildingPolymorphHandler implements IMessageHandler<BuildingPolymorph, IMessage> {
+        @Override
+        public IMessage onMessage(BuildingPolymorph message, MessageContext ctx) {
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                Minecraft mc = Minecraft.getMinecraft();
+                GuiScreen parent = mc.currentScreen;
+                mc.displayGuiScreen(new mca.client.gui.GuiBuildingPolymorph(
+                        message.types, message.pos, message.action, message.expectedId, parent));
+            });
+            return null;
+        }
+    }
+
+    public static class BuildingPolymorphConfirm implements IMessage {
+        private BlockPos scanPos;
+        private String action;
+        private int expectedId;
+        private String chosenType;
+
+        public BuildingPolymorphConfirm() {
+        }
+
+        public BuildingPolymorphConfirm(BlockPos scanPos, String action, int expectedId, String chosenType) {
+            this.scanPos = scanPos;
+            this.action = action;
+            this.expectedId = expectedId;
+            this.chosenType = chosenType;
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeLong(scanPos == null ? 0L : scanPos.toLong());
+            ByteBufUtils.writeUTF8String(buf, action == null ? "" : action);
+            buf.writeInt(expectedId);
+            ByteBufUtils.writeUTF8String(buf, chosenType == null ? "" : chosenType);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            scanPos = BlockPos.fromLong(buf.readLong());
+            action = ByteBufUtils.readUTF8String(buf);
+            expectedId = buf.readInt();
+            chosenType = ByteBufUtils.readUTF8String(buf);
+        }
+    }
+
+    public static class BuildingPolymorphConfirmHandler implements IMessageHandler<BuildingPolymorphConfirm, IMessage> {
+        @Override
+        public IMessage onMessage(BuildingPolymorphConfirm message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> mca.structure.BlueprintServer.handlePolymorphConfirm(
+                    player, message.scanPos, message.action, message.expectedId, message.chosenType));
             return null;
         }
     }

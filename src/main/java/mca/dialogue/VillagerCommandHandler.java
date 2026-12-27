@@ -252,10 +252,18 @@ public class VillagerCommandHandler {
                 speak(villager, player, "profession.set.guard");
                 break;
             case "archer":
-                villager.setProfession(ProfessionsMCA.guard);
-                villager.setVanillaCareer(1);
+                villager.setProfession(ProfessionsMCA.archer);
+                villager.setVanillaCareer(0);
                 villager.refreshSpecialAI();
                 speak(villager, player, "profession.set.archer");
+                break;
+            case "mercenary":
+                setProfessionAndCareer(villager, ProfessionsMCA.mercenary, 0);
+                speak(villager, player, "profession.set.mercenary");
+                break;
+            case "outlaw":
+                setProfessionAndCareer(villager, ProfessionsMCA.outlaw, 0);
+                speak(villager, player, "profession.set.outlaw");
                 break;
             case "baker":
                 setProfessionAndCareer(villager, ProfessionsMCA.baker, 0);
@@ -297,7 +305,7 @@ public class VillagerCommandHandler {
     }
 
     private static void makeMercenary(EntityVillagerMCA villager, EntityPlayerMP player) {
-        villager.setProfession(ProfessionsMCA.guard);
+        villager.setProfession(ProfessionsMCA.mercenary);
         villager.setVanillaCareer(0);
         villager.refreshSpecialAI();
         villager.set(EntityVillagerMCA.MOVE_STATE, EnumMoveState.FOLLOW.getId());

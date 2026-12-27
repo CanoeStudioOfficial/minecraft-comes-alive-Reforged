@@ -29,6 +29,7 @@ public class ClientProxy extends ServerProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(TileTombstone.class, new RenderTombstone());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new mca.client.render.PlayerAppearanceLayerHandler());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new mca.client.render.PlayerAppearanceReloadHandler());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new mca.client.render.BlueprintPreviewRenderer());
     }
 
     @Override

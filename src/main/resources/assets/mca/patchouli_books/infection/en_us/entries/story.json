@@ -1,0 +1,31 @@
+{
+  "name": "Beware the Infection!",
+  "icon": "mca:book_infection",
+  "category": "chapter",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Good, day, readers! I've written this book so that you may not end up suffering the same fate as I. Although I caught the infection, I was luckily able to keep all of my mental faculties."
+    },
+    {
+      "type": "text",
+      "text": "$(l)What is the Infection?$(reset)$(br)I discovered a long time ago that the zombies that appear at night were once villagers! Newly infected villagers slowly turn green, feel unwell and may be unable to speak properly!"
+    },
+    {
+      "type": "text",
+      "text": "$(l)Curing$(reset)$(br)Contrary to popular belief, any infected villager can be cured. Gift a villager a golden apple to cure an ongoing infection. If the infection turned the villager into a zombie already you must first weaken the zombie with a potion, then apply the golden apple."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Curing 2$(reset)$(br)Any other zombies you see unfortunately are too far gone, and cannot be cured."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Curing 3$(reset)$(br)Zombies will take a couple of minutes to be fully cured. Villagers who were recently infected, though, and haven't had time to degrade into a full zombie, will be cured instantly!"
+    },
+    {
+      "type": "text",
+      "text": "$(l)Warnings$(reset)$(br)Villagers are highly susceptible to infection, decrease the risk of infection by building an infirmary!"
+    }
+  ]
+}

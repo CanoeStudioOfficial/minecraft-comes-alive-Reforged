@@ -1,0 +1,15 @@
+{
+  "name": "Graves & the Grim Reaper",
+  "icon": "mca:book_death",
+  "category": "death",
+  "pages": [
+    {
+      "type": "text",
+      "text": "When a villager dies, a grave is created at the nearest cemetery plot. Villagers mourn and nearby moods drop.$(br)A charged Scythe can transfer a stored soul to a gravestone to bring a villager back, though they may return infected. The Staff of Life offers a safer revival and even cures illness."
+    },
+    {
+      "type": "text",
+      "text": "Infected villagers can be cured before they turn into zombies by gifting them a Golden Apple. If they already turned, weaken the zombie first and then apply a Golden Apple.$(br)Build an infirmary to reduce the risk of infection in your village."
+    }
+  ]
+}

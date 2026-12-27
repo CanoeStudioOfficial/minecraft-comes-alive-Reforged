@@ -1,0 +1,23 @@
+{
+  "name": "On Rose Gold",
+  "icon": "mca:book_rose_gold",
+  "category": "chapter",
+  "pages": [
+    {
+      "type": "text",
+      "text": "$(l)Warning!$(br)TOP SECRET$(reset)$(br)This manual is the property of William Mining Co.$(reset)If you are not a William Mining Co. employee, please refrain from reading this manual and return promptly to William the Miner."
+    },
+    {
+      "type": "text",
+      "text": "Ah, rose gold - a lovely combination of copper and gold that smelts into a pinkish-orange metal. Most use it as an alternative to gold for crafting rings as it is much less expensive. However, it has some interesting qualities that are easy to miss."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Creating Ingots$(reset)$(br)Crush some raw gold and copper ore to obtain a blend, which already shares the pinkish color of rose gold. Then, smelt the blend in the blast furnace and cast it into an ingot."
+    },
+    {
+      "type": "text",
+      "text": "sage$(reset)$(br)Rose gold is a very soft metal, so it is not suitable for tools or armor. However, it makes for a great material for rings. Or rose gold blocks, if you're into that."
+    }
+  ]
+}

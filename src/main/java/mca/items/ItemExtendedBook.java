@@ -1,18 +1,22 @@
 package mca.items;
 
 import mca.books.Book;
+import mca.books.Books;
 import mca.core.MCA;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import vazkii.patchouli.api.PatchouliAPI;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -50,6 +54,18 @@ public class ItemExtendedBook extends Item {
     @Override
     public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
         ItemStack stack = player.getHeldItem(hand);
+        if (Books.isPatchouliNative(book.getBookName())) {
+            if (!world.isRemote) {
+                if (stack.getItem() == mca.core.minecraft.ItemsMCA.BOOK_CULT_ANCIENT) {
+                    mca.advancement.MCACriterionTriggers.triggerGenericEvent(player, "ancient_cultists");
+                }
+                if (player instanceof EntityPlayerMP) {
+                    PatchouliAPI.instance.openBookGUI((EntityPlayerMP) player,
+                            new ResourceLocation(MCA.MODID, book.getBookName()));
+                }
+            }
+            return new ActionResult<>(EnumActionResult.SUCCESS, stack);
+        }
         if (world.isRemote) {
             Book open = createBook(world, player);
             MCA.proxy.openBookGui(open, stack);

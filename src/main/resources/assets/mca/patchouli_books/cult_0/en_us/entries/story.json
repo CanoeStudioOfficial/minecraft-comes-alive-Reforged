@@ -1,0 +1,23 @@
+{
+  "name": "The Sirbens",
+  "icon": "mca:book_cult_0",
+  "category": "chapter",
+  "pages": [
+    {
+      "type": "text",
+      "text": "A long time ago, a being from another world came to this planet, sharing its wisdom as it travels across the land… This entity was called Sirben the 99."
+    },
+    {
+      "type": "text",
+      "text": "Despite good intentions, its knowledge was too much for our minds to comprehend, some people didn't listen, but those who did were changed, to never be the same again…"
+    },
+    {
+      "type": "text",
+      "text": "Their minds, shattered by the truths Sirben said, became obsessed, and they passed “the sacred words” on to the next generations. Everyone who gains this erratic behavior receives the “Sirben” trait."
+    },
+    {
+      "type": "text",
+      "text": "Until this day, some people say they still can hear its whispers…"
+    }
+  ]
+}

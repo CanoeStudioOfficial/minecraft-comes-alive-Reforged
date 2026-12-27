@@ -1,0 +1,31 @@
+{
+  "name": "Managing Your Family Vol. XI",
+  "icon": "mca:book_family",
+  "category": "chapter",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Children, are our future! Make sure to have as many as you possibly can.$(reset)Not only do you get to experience the joy of raising a child, but once they are past the baby stage, put them to work!"
+    },
+    {
+      "type": "text",
+      "text": "$(l)Babies$(reset)$(br)When you are married, simply approach your spouse and offer to 'Procreate'. After a short dance, you'll be the proud owner of a new baby boy or girl (or maybe even both)!"
+    },
+    {
+      "type": "text",
+      "text": "$(l)Growth$(reset)$(br)Babies take time to grow, make sure to hold them until they are ready, or give them to your spouse to take care of. Once a baby is ready to grow, you may place it on the ground and it will grow into a child!"
+    },
+    {
+      "type": "text",
+      "text": "$(l)Adolescence$(reset)$(br)Children will grow slowly. However, the magical properties of Golden Apples are said to accelerate any child's growth. I have yet to try this myself."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Chores$(reset)$(br)Any child can farm, cut wood, hunt, and fish. You'll need to provide them with the tools they need to do so. If a tool breaks and the child doesn't have another, they will have no choice but to stop working."
+    },
+    {
+      "type": "text",
+      "text": "$(l)Adulthood$(reset)$(br)As sad as it may be, children will eventually grow into adults.. Adults can be married off by using Matchmaker's Rings, or they will eventually get married on their own."
+    }
+  ]
+}

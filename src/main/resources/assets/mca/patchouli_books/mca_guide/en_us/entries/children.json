@@ -1,0 +1,15 @@
+{
+  "name": "Raising Children",
+  "icon": "mca:baby_boy",
+  "category": "family",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Married villagers can have babies. Hold a baby to care for it; when it is ready, place it on the ground so it can grow into a child.$(br)Children can help around the village by farming, chopping wood, hunting and fishing when given the right tools. Golden Apples can speed up a child's growth."
+    },
+    {
+      "type": "text",
+      "text": "When children grow into adults they can marry on their own or be matched using the Matchmaker's Ring. Use the Family Tree item to view your family history and relationships."
+    }
+  ]
+}

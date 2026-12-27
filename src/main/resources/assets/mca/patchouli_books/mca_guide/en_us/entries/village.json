@@ -1,0 +1,15 @@
+{
+  "name": "Building & Upgrading",
+  "icon": "mca:blueprint",
+  "category": "village",
+  "pages": [
+    {
+      "type": "text",
+      "text": "Villages are scanned automatically: the game detects rooms, floors, doors, stairs and functional blocks to identify houses, farms, libraries, smithies, town centers and more.$(br)Use a Blueprint book to inspect and expand your village. Blueprints show the blocks and minimum size needed for the next building."
+    },
+    {
+      "type": "text",
+      "text": "As your village grows it advances through ranks. Keep villagers happy, build the buildings they need and manage taxes wisely.$(br)Villagers follow daily schedules: working at their profession during the day, hanging out in the evening and sleeping at night. They seek shelter during bad weather or danger."
+    }
+  ]
+}

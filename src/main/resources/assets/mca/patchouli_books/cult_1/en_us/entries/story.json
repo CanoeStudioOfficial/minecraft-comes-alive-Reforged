@@ -1,0 +1,23 @@
+{
+  "name": "The Sirbens II",
+  "icon": "mca:book_cult_1",
+  "category": "chapter",
+  "pages": [
+    {
+      "type": "text",
+      "text": "The Sirben cult speaks of a higher power that transcends our world, a being that exists beyond our understanding of time and space."
+    },
+    {
+      "type": "text",
+      "text": "Through meditation and ritual, cultists attempt to commune with this entity, hoping to gain insight into its unknowable nature and the secrets of the universe."
+    },
+    {
+      "type": "text",
+      "text": "But with this knowledge comes a price - a madness that grips the mind and twists the soul. Those who follow Sirben's teachings must tread carefully, lest they lose themselves in the pursuit of forbidden truths."
+    },
+    {
+      "type": "text",
+      "text": "Yet even as the world scoffs at their beliefs, the cultists remain steadfast in their devotion. For they know that beyond the veil of reality lies a realm of infinite wonder, where the mysteries of the cosmos are laid bare for those with the courage to seek them."
+    }
+  ]
+}

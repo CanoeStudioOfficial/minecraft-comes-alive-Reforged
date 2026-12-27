@@ -31,9 +31,7 @@ public class ItemBlueprint extends Item {
     @Override
     public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
         ItemStack stack = player.getHeldItem(hand);
-        if (world.isRemote && !stack.hasTagCompound()) {
-            player.openGui(MCA.getInstance(), Constants.GUI_ID_BLUEPRINT, world, 0, 0, 0);
-        } else if (world.isRemote && stack.getTagCompound() != null && !stack.getTagCompound().hasKey(TAG_STRUCTURE)) {
+        if (world.isRemote) {
             player.openGui(MCA.getInstance(), Constants.GUI_ID_BLUEPRINT, world, 0, 0, 0);
         }
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);

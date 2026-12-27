@@ -1,0 +1,23 @@
+{
+  "name": "The Sirbens III",
+  "icon": "mca:book_cult_2",
+  "category": "chapter",
+  "pages": [
+    {
+      "type": "text",
+      "text": "In order to summon the ancient cultists, one must perform a ritual at midnight during a snowfall. But be warned, this is no ordinary ritual - it requires the milk of a goat!"
+    },
+    {
+      "type": "text",
+      "text": "That's right, you must milk a goat at midnight in the middle of a snowstorm! It sounds strange, but it's the only way to wake the ancient cultists from their slumber."
+    },
+    {
+      "type": "text",
+      "text": "But be careful, for these undead cultists are not to be taken lightly. They may be aggressive towards you once awakened, and will stop at nothing to protect their secrets."
+    },
+    {
+      "type": "text",
+      "text": "If you're brave enough to face them, though, there's a chance they'll drop the secret words of the Sirbens upon their defeat. And with those words, you'll unlock a new level of understanding about the mysteries of this world and beyond."
+    }
+  ]
+}

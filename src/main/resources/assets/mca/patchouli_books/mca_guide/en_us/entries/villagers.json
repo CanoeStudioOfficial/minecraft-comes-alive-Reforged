@@ -1,0 +1,15 @@
+{
+  "name": "Talking to Villagers",
+  "icon": "minecraft:emerald",
+  "category": "basics",
+  "pages": [
+    {
+      "type": "text",
+      "text": "MCA villagers have names, personalities, moods, relationships and professions. Right-click a villager to open the interaction menu and choose how to talk, help or gift them.$(br)Selecting the right interaction for their personality and mood builds hearts and unlocks new dialogue."
+    },
+    {
+      "type": "text",
+      "text": "Villagers remember recent interactions, gifts, conversations and events in the village. Being polite, giving suitable gifts and helping with their needs raises their mood. Being rude or boring them lowers it.$(br)Use the interaction analysis in the dialogue screen to see what affects the result of your next interaction."
+    }
+  ]
+}
