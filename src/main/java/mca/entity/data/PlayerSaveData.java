@@ -6,12 +6,17 @@ import mca.enums.EnumGender;
 import mca.enums.EnumMarriageState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -32,6 +37,26 @@ public class PlayerSaveData extends WorldSavedData {
     private boolean destinyInProgress = false;
     private boolean widowed = false;
     private int lastSeenVillageId = -1;
+    private UUID ownerUUID = Constants.ZERO_UUID;
+    private final List<MailLetter> inbox = new ArrayList<>();
+
+    public static final class MailLetter {
+        private final String title;
+        private final List<String> pages;
+
+        public MailLetter(String title, List<String> pages) {
+            this.title = title == null ? "" : title;
+            this.pages = pages == null ? new ArrayList<>() : new ArrayList<>(pages);
+        }
+
+        public String getTitle() {
+            return title;
+        }
+
+        public List<String> getPages() {
+            return pages;
+        }
+    }
 
     public UUID getSpouseUUID() {
         return spouseUUID;
@@ -137,6 +162,10 @@ public class PlayerSaveData extends WorldSavedData {
             data = new PlayerSaveData(dataId);
             player.world.setData(dataId, data);
         }
+        if (Constants.ZERO_UUID.equals(data.ownerUUID)) {
+            data.ownerUUID = player.getUniqueID();
+            data.markDirty();
+        }
 
         return data;
     }
@@ -159,6 +188,19 @@ public class PlayerSaveData extends WorldSavedData {
         nbt.setBoolean("destinyInProgress", false);
         nbt.setBoolean("widowed", widowed);
         nbt.setInteger("lastSeenVillageId", lastSeenVillageId);
+        nbt.setUniqueId("ownerUUID", ownerUUID);
+        NBTTagList inboxTag = new NBTTagList();
+        for (MailLetter letter : inbox) {
+            NBTTagCompound letterTag = new NBTTagCompound();
+            letterTag.setString("title", letter.title);
+            NBTTagList pagesTag = new NBTTagList();
+            for (String page : letter.pages) {
+                pagesTag.appendTag(new NBTTagString(page == null ? "" : page));
+            }
+            letterTag.setTag("pages", pagesTag);
+            inboxTag.appendTag(letterTag);
+        }
+        nbt.setTag("inbox", inboxTag);
         return nbt;
     }
 
@@ -176,6 +218,22 @@ public class PlayerSaveData extends WorldSavedData {
         destinyInProgress = false;
         widowed = nbt.getBoolean("widowed");
         lastSeenVillageId = nbt.hasKey("lastSeenVillageId") ? nbt.getInteger("lastSeenVillageId") : -1;
+        ownerUUID = nbt.hasUniqueId("ownerUUID") ? nbt.getUniqueId("ownerUUID") : Constants.ZERO_UUID;
+        inbox.clear();
+        if (nbt.hasKey("inbox", 9)) {
+            NBTTagList inboxTag = nbt.getTagList("inbox", 10);
+            for (int i = 0; i < inboxTag.tagCount(); i++) {
+                NBTTagCompound letterTag = inboxTag.getCompoundTagAt(i);
+                List<String> pages = new ArrayList<>();
+                if (letterTag.hasKey("pages", 9)) {
+                    NBTTagList pagesTag = letterTag.getTagList("pages", 8);
+                    for (int j = 0; j < pagesTag.tagCount(); j++) {
+                        pages.add(pagesTag.getStringTagAt(j));
+                    }
+                }
+                inbox.add(new MailLetter(letterTag.getString("title"), pages));
+            }
+        }
 
         // A relationship without a partner cannot be restored safely. This also
         // repairs saves written by older builds that only stored one side.
@@ -293,6 +351,77 @@ public class PlayerSaveData extends WorldSavedData {
         setBabyPresent(false);
         lastProcreation = 0;
         markDirty();
+    }
+
+    public void sendMail(MailLetter letter) {
+        if (letter != null) {
+            inbox.add(letter);
+        }
+        markDirty();
+    }
+
+    public boolean hasMail() {
+        return !inbox.isEmpty();
+    }
+
+    public net.minecraft.item.ItemStack getMail() {
+        if (hasMail()) {
+            MailLetter letter = inbox.remove(0);
+            net.minecraft.item.ItemStack stack = new net.minecraft.item.ItemStack(mca.core.minecraft.ItemsMCA.LETTER, 1);
+            NBTTagCompound tag = new NBTTagCompound();
+            NBTTagList pages = new NBTTagList();
+            for (String page : letter.pages) {
+                pages.appendTag(new NBTTagString(page == null ? "" : page));
+            }
+            tag.setTag("pages", pages);
+            if (!letter.title.isEmpty()) {
+                tag.setString("title", letter.title);
+            }
+            stack.setTagCompound(tag);
+            markDirty();
+            return stack;
+        }
+        return null;
+    }
+
+    public void sendLetter(String... lines) {
+        List<String> pages = new ArrayList<>();
+        if (lines != null) {
+            for (String line : lines) {
+                if (line != null) {
+                    pages.add(line);
+                }
+            }
+        }
+        sendMail(new MailLetter("", pages));
+        EntityPlayer online = findOnlinePlayer();
+        if (online != null) {
+            showMailNotification(online);
+        }
+    }
+
+    public void sendLetterOfCondolence(String deadName, String villageName) {
+        String sender = playerName == null || playerName.isEmpty() ? "Mayor" : playerName;
+        String text = new TextComponentTranslation("mca.letter.condolence", sender,
+                deadName == null ? "?" : deadName,
+                villageName == null || villageName.isEmpty() ? "?" : villageName).getUnformattedText();
+        sendLetter(text);
+    }
+
+    private EntityPlayer findOnlinePlayer() {
+        if (Constants.ZERO_UUID.equals(ownerUUID)) {
+            return null;
+        }
+        MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+        return server == null ? null : server.getPlayerList().getPlayerByUUID(ownerUUID);
+    }
+
+    public static void showMailNotification(EntityPlayer player) {
+        if (player == null) {
+            return;
+        }
+        player.sendMessage(new TextComponentTranslation("server.mail.title"));
+        player.sendMessage(new TextComponentTranslation("server.mail.description"));
     }
 
     public List<Field> getDataFields() {

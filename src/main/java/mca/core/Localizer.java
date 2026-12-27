@@ -28,66 +28,76 @@ public class Localizer {
     private static final ArrayList<String> EMPTY_LIST = new ArrayList<>();
 
     public Localizer() {
-        InputStream inStream = null;
         String currentLangCode = "en_us";
         try {
             currentLangCode = MCA.proxy.getLanguageCode();
+        } catch (Exception ignored) {
+        }
 
+        loadLangFile("/assets/mca/lang/en_us.lang", localizerMap);
+        if (!"en_us".equals(currentLangCode)) {
             String langFilePath = String.format("/assets/mca/lang/%s.lang", currentLangCode);
-            inStream = StringUtils.class.getResourceAsStream(langFilePath);
-
-            if (inStream == null) {
+            if (!loadLangFile(langFilePath, localizerMap)) {
                 MCA.getLog().warn("Language file not found: " + langFilePath + "; falling back to default language en_us.lang");
-                inStream = StringUtils.class.getResourceAsStream("/assets/mca/lang/en_us.lang");
             }
+        }
 
-            if (inStream == null) {
-                MCA.getLog().error("Language file not found : /assets/mca/lang/en_us.lang");
-                return;
-            }
+        loadDialogueLang(currentLangCode);
+    }
 
+    private boolean loadLangFile(String langFilePath, Map<String, String> target) {
+        InputStream inStream = StringUtils.class.getResourceAsStream(langFilePath);
+        if (inStream == null) {
+            return false;
+        }
+        try {
             List<String> lines = IOUtils.readLines(inStream, Charsets.UTF_8);
-
             for (String line : lines) {
                 if (line.startsWith("#") || line.isEmpty()) continue;
                 String[] split = line.split("=", 2); // Keep equals signs in localized values intact.
                 if (split.length < 2) continue;
-                localizerMap.put(split[0], split[1]);
+                target.put(split[0], split[1]);
             }
-
+            return true;
         } catch (IOException e) {
             MCA.getLog().error("Failed to initialize language file : " + e.getMessage());
+            return false;
         } finally {
             IOUtils.closeQuietly(inStream);
         }
-
-        loadDialogueLang(currentLangCode);
     }
 
     /**
      * 加载高版本风格数据驱动对话语言文件（assets/mca/dialogues/lang/*.json）。
      */
     private void loadDialogueLang(String langCode) {
-        String path = String.format("/assets/mca/dialogues/lang/%s.json", langCode);
+        loadDialogueFile("/assets/mca/dialogues/lang/en_us.json", dialogueMap);
+        if (!"en_us".equals(langCode)) {
+            String path = String.format("/assets/mca/dialogues/lang/%s.json", langCode);
+            if (!loadDialogueFile(path, dialogueMap)) {
+                MCA.getLog().warn("Dialogue language file not found: " + path + "; falling back to en_us.json");
+            }
+        }
+    }
+
+    private boolean loadDialogueFile(String path, Map<String, String> target) {
         InputStream stream = StringUtils.class.getResourceAsStream(path);
         if (stream == null) {
-            path = "/assets/mca/dialogues/lang/en_us.json";
-            stream = StringUtils.class.getResourceAsStream(path);
-        }
-        if (stream == null) {
-            return;
+            return false;
         }
         try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             JsonElement root = new JsonParser().parse(reader);
             if (root != null && root.isJsonObject()) {
                 for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject().entrySet()) {
                     if (entry.getValue() != null && entry.getValue().isJsonPrimitive()) {
-                        dialogueMap.put(entry.getKey(), entry.getValue().getAsString());
+                        target.put(entry.getKey(), entry.getValue().getAsString());
                     }
                 }
             }
+            return true;
         } catch (Exception e) {
             MCA.getLog().warn("Failed to initialize dialogue language file : " + path, e);
+            return false;
         }
     }
 

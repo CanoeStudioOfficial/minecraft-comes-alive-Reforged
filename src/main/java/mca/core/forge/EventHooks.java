@@ -124,10 +124,14 @@ public class EventHooks {
 
     @SubscribeEvent
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!event.player.world.isRemote && !PlayerSaveData.get(event.player).isHasChosenDestiny()
+        PlayerSaveData loginData = PlayerSaveData.get(event.player);
+        if (!event.player.world.isRemote && !loginData.isHasChosenDestiny()
                 && MCA.getConfig().giveCrystalBall
                 && !event.player.inventory.hasItemStack(new ItemStack(ItemsMCA.CRYSTAL_BALL))) {
             event.player.inventory.addItemStackToInventory(new ItemStack(ItemsMCA.CRYSTAL_BALL));
+        }
+        if (!event.player.world.isRemote && loginData.hasMail()) {
+            PlayerSaveData.showMailNotification(event.player);
         }
         // 同步所有在线玩家的现代外观到客户端（登录时互相同步）
         if (!event.player.world.isRemote

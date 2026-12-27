@@ -182,7 +182,8 @@ public final class GiftManager {
     }
 
     public static Feedback evaluate(EntityVillagerMCA villager, PlayerHistory history, ItemStack stack) {
-        int baseValue = API.getGiftValueFromStack(stack);
+        ModernGiftPreferences.Analysis modern = ModernGiftPreferences.analyze(villager, stack);
+        int baseValue = modern != null ? modern.getSatisfaction() : API.getGiftValueFromStack(stack);
         if (baseValue <= 0) {
             return new Feedback(0, -2, "gift.fail", false, 0.0D);
         }
@@ -195,12 +196,13 @@ public final class GiftManager {
             return new Feedback(0, 0, "gift.fail", false, 0.0D);
         }
 
-        double multiplier = preferenceMultiplier(villager, stack);
+        double multiplier = modern != null ? 1.0D : preferenceMultiplier(villager, stack);
         int adjusted = (int) Math.round(desaturated * multiplier);
         int hearts = (int) (adjusted * MCA.getConfig().giftSatisfactionFactor);
         int mood = Math.round(adjusted * MCA.getConfig().giftMoodEffect
                 + Math.signum(adjusted) * MCA.getConfig().baseGiftMoodEffect);
-        return new Feedback(hearts, mood, responseKey(stack, multiplier, adjusted), adjusted > 0, multiplier);
+        String response = modern != null ? modern.getResponseKey() : responseKey(stack, multiplier, adjusted);
+        return new Feedback(hearts, mood, response, adjusted > 0, multiplier);
     }
 
     public static void apply(EntityVillagerMCA villager, EntityPlayer player, PlayerHistory history,

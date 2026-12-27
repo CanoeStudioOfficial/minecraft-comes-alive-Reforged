@@ -38,6 +38,7 @@ public class CommandMCA extends CommandBase {
         PROCREATE("procreate", 0, false, "/mca procreate", "Starts procreation."),
         SEPARATE("separate", 0, false, "/mca separate", "Ends your marriage."),
         APPEARANCE("appearance", 0, false, "/mca appearance", "Customizes your modern MCA appearance."),
+        MAIL("mail", 0, false, "/mca mail", "Receives your mail."),
         ADMIN("admin", -1, false, "/mca admin <subcommand>", "Runs an administrative MCA subcommand.");
 
         private final String name;
@@ -218,6 +219,19 @@ public class CommandMCA extends CommandBase {
                     break;
                 case APPEARANCE:
                     player.openGui(MCA.getInstance(), Constants.GUI_ID_PLAYER_APPEARANCE, player.world, 0, 0, 0);
+                    break;
+                case MAIL:
+                    PlayerSaveData mailData = PlayerSaveData.get(player);
+                    if (!mailData.hasMail()) {
+                        sendMessage(player, "You have no mail.");
+                    } else {
+                        while (mailData.hasMail()) {
+                            ItemStack letter = mailData.getMail();
+                            if (letter != null && !player.inventory.addItemStackToInventory(letter)) {
+                                player.dropItem(letter, false);
+                            }
+                        }
+                    }
                     break;
                 case REJECT:
                     target = server.getPlayerList().getPlayerByUsername(arguments[0]);

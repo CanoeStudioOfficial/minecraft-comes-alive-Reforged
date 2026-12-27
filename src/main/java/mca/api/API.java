@@ -1,6 +1,9 @@
 package mca.api;
 
 import com.google.common.base.Charsets;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import mca.api.types.APIButton;
 import mca.api.types.Gift;
 import mca.api.types.SkinsGroup;
@@ -40,8 +43,22 @@ public class API {
     private static Map<String, APIButton[]> buttonMap = new HashMap<>();
     private static List<String> maleNames = new ArrayList<>();
     private static List<String> femaleNames = new ArrayList<>();
+    private static List<ModernCulture> modernCultures = new ArrayList<>();
+    private static String villageNameSeparator = "";
+    private static List<String> villageNameFirst = new ArrayList<>();
+    private static List<String> villageNameSecond = new ArrayList<>();
     private static List<SkinsGroup> skinGroups = new ArrayList<>();
     private static Random rng = new Random();
+
+    private static final class ModernCulture {
+        private final Map<String, Float> male;
+        private final Map<String, Float> female;
+
+        private ModernCulture(Map<String, Float> male, Map<String, Float> female) {
+            this.male = male;
+            this.female = female;
+        }
+    }
 
     /**
      * Performs initialization of the API
@@ -54,6 +71,9 @@ public class API {
         for (String manifest : SKIN_MANIFESTS) {
             loadSkinGroups(manifest);
         }
+
+        // Load high-version culture name pools first, legacy lang names remain as fallback
+        loadModernNames();
 
         // Load names
         maleNames.clear();
@@ -114,6 +134,123 @@ public class API {
                 }
             }
         }
+    }
+
+    /**
+     * Loads the 26.2 culture name pools plus the modern village name vocabulary.
+     */
+    private static void loadModernNames() {
+        modernCultures.clear();
+        villageNameFirst.clear();
+        villageNameSecond.clear();
+        villageNameSeparator = "";
+
+        try (InputStream stream = MCA.class.getResourceAsStream("/assets/mca/api/modern_names.json")) {
+            if (stream != null) {
+                try (java.io.InputStreamReader reader = new java.io.InputStreamReader(stream, Charsets.UTF_8)) {
+                    JsonObject root = new JsonParser().parse(reader).getAsJsonObject();
+                    JsonObject cultures = root.getAsJsonObject("cultures");
+                    if (cultures != null) {
+                        for (Map.Entry<String, JsonElement> cultureEntry : cultures.entrySet()) {
+                            if (!cultureEntry.getValue().isJsonObject()) {
+                                continue;
+                            }
+                            JsonObject cultureObj = cultureEntry.getValue().getAsJsonObject();
+                            Map<String, Float> male = readWeightedNames(cultureObj.get("male"));
+                            Map<String, Float> female = readWeightedNames(cultureObj.get("female"));
+                            if (!male.isEmpty() || !female.isEmpty()) {
+                                modernCultures.add(new ModernCulture(male, female));
+                            }
+                        }
+                    }
+                }
+            } else {
+                MCA.getLog().warn("Modern culture name resource not found; falling back to legacy names.");
+            }
+        } catch (Exception e) {
+            MCA.getLog().warn("Failed to load modern culture names; falling back to legacy names.", e);
+        }
+
+        try (InputStream stream = MCA.class.getResourceAsStream("/assets/mca/api/names/village.json")) {
+            if (stream != null) {
+                try (java.io.InputStreamReader reader = new java.io.InputStreamReader(stream, Charsets.UTF_8)) {
+                    JsonObject root = new JsonParser().parse(reader).getAsJsonObject();
+                    if (root.has("separator") && !root.get("separator").isJsonNull()) {
+                        villageNameSeparator = root.get("separator").getAsString();
+                    }
+                    readStringArray(root.get("first"), villageNameFirst);
+                    readStringArray(root.get("second"), villageNameSecond);
+                }
+            }
+        } catch (Exception e) {
+            MCA.getLog().warn("Failed to load modern village name vocabulary.", e);
+        }
+    }
+
+    private static Map<String, Float> readWeightedNames(JsonElement element) {
+        Map<String, Float> result = new LinkedHashMap<>();
+        if (element != null && element.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+                try {
+                    float weight = (float) Math.sqrt(entry.getValue().getAsDouble());
+                    if (weight > 0.0F) {
+                        result.put(entry.getKey(), weight);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return result;
+    }
+
+    private static void readStringArray(JsonElement element, List<String> target) {
+        if (element != null && element.isJsonArray()) {
+            for (JsonElement item : element.getAsJsonArray()) {
+                if (item != null && item.isJsonPrimitive()) {
+                    target.add(item.getAsString());
+                }
+            }
+        }
+    }
+
+    private static String pickWeighted(Map<String, Float> weights) {
+        float total = 0.0F;
+        for (float weight : weights.values()) {
+            total += weight;
+        }
+        if (total <= 0.0F) {
+            return "";
+        }
+        float roll = rng.nextFloat() * total;
+        for (Map.Entry<String, Float> entry : weights.entrySet()) {
+            roll -= entry.getValue();
+            if (roll <= 0.0F) {
+                return entry.getKey();
+            }
+        }
+        return weights.keySet().iterator().next();
+    }
+
+    private static String toTitleCase(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
+    }
+
+    /**
+     * Returns a random village name using the 26.2 NameSet vocabulary.
+     */
+    public static String getRandomVillageName() {
+        if (!villageNameFirst.isEmpty() && !villageNameSecond.isEmpty()) {
+            String first = villageNameFirst.get(rng.nextInt(villageNameFirst.size()));
+            String second = villageNameSecond.get(rng.nextInt(villageNameSecond.size()));
+            if (villageNameSeparator == null || villageNameSeparator.isEmpty()) {
+                return toTitleCase(first + second);
+            }
+            return toTitleCase(first) + villageNameSeparator + toTitleCase(second);
+        }
+        return "";
     }
 
     /**
@@ -243,6 +380,14 @@ public class API {
      * @return A gender appropriate name based on the provided gender.
      */
     public static String getRandomName(@Nonnull EnumGender gender) {
+        if (!modernCultures.isEmpty()) {
+            ModernCulture culture = modernCultures.get(rng.nextInt(modernCultures.size()));
+            Map<String, Float> pool = gender == EnumGender.MALE ? culture.male
+                    : gender == EnumGender.FEMALE ? culture.female : null;
+            if (pool != null && !pool.isEmpty()) {
+                return pickWeighted(pool);
+            }
+        }
         if (gender == EnumGender.MALE) {
             if (maleNames.isEmpty()) {
                 MCA.getLog().error("maleNames is empty; unable to generate a random name.");

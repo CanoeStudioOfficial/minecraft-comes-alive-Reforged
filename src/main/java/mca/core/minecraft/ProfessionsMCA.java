@@ -264,53 +264,67 @@ public class ProfessionsMCA {
     public static class AdventurerTradesLvl1 implements EntityVillager.ITradeList {
         @Override
         public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 1), new ItemStack(Items.ARROW, 16)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 1), new ItemStack(Items.BREAD, 4)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 2), new ItemStack(Items.MAP, 1)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 6), new ItemStack(mca.core.minecraft.ItemsMCA.ADVENTURER_JOURNAL, 1)));
+            recipeList.add(modernTrade(new ItemStack(Items.BREAD, 10), new ItemStack(Items.EMERALD, 1), 10));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 10), new ItemStack(Items.DIAMOND, 1), 8));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 15), new ItemStack(Items.DIAMOND_HORSE_ARMOR, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 32), new ItemStack(Items.GOLDEN_APPLE, 1, 1), 3));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 5), new ItemStack(Items.GOLDEN_APPLE, 1), 8));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 10), new ItemStack(Items.GOLDEN_HORSE_ARMOR, 1), 3));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 5), new ItemStack(Items.IRON_HORSE_ARMOR, 1), 2));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 4), new ItemStack(Items.SADDLE, 1), 3));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(Items.SLIME_BALL, 1), 16));
         }
     }
 
     public static class AdventurerTradesLvl2 implements EntityVillager.ITradeList {
         @Override
         public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 2), new ItemStack(Items.COMPASS, 1)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 3), new ItemStack(Items.LEATHER_BOOTS, 1)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 3), new ItemStack(Items.COOKED_BEEF, 6)));
+            // 26.2 冒险家只定义了 level_1 交易表
         }
     }
 
     public static class AdventurerTradesLvl3 implements EntityVillager.ITradeList {
         @Override
         public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 5), new ItemStack(Items.IRON_SWORD, 1)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 5), new ItemStack(Items.BOW, 1)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 2), new ItemStack(Items.IRON_INGOT, 2)));
+            // 26.2 冒险家只定义了 level_1 交易表
         }
     }
 
     public static class CultistTradesLvl1 implements EntityVillager.ITradeList {
         @Override
         public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 5), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_0, 1)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.ROTTEN_FLESH, 8), new ItemStack(Items.EMERALD, 1)));
+            recipeList.add(modernTrade(new ItemStack(mca.core.minecraft.ItemsMCA.BABY_BOY, 1), new ItemStack(Items.EMERALD, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(mca.core.minecraft.ItemsMCA.BABY_GIRL, 1), new ItemStack(Items.EMERALD, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_0, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_0, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_1, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_1, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_2, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_2, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_DEATH, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_INFECTION, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 1), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_SUPPORTERS, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 5), new ItemStack(mca.core.minecraft.ItemsMCA.SIRBEN_BABY_BOY, 1), 1));
+            recipeList.add(modernTrade(new ItemStack(Items.EMERALD, 5), new ItemStack(mca.core.minecraft.ItemsMCA.SIRBEN_BABY_GIRL, 1), 1));
         }
     }
 
     public static class CultistTradesLvl2 implements EntityVillager.ITradeList {
         @Override
         public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 9), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_1, 1)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 3), new ItemStack(Items.GOLD_INGOT, 2)));
+            // 26.2 邪教徒只定义了 level_1 交易表
         }
     }
 
     public static class CultistTradesLvl3 implements EntityVillager.ITradeList {
         @Override
         public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 14), new ItemStack(mca.core.minecraft.ItemsMCA.BOOK_CULT_2, 1)));
-            recipeList.add(new MerchantRecipe(new ItemStack(Items.EMERALD, 8), new ItemStack(Items.ENDER_PEARL, 1)));
+            // 26.2 邪教徒只定义了 level_1 交易表
         }
+    }
+
+    private static MerchantRecipe modernTrade(ItemStack buy, ItemStack sell, int maxUses) {
+        return new MerchantRecipe(buy, ItemStack.EMPTY, sell, 0, maxUses);
     }
 
     private static boolean inForbiddenProfessions(VillagerProfession profIn) {

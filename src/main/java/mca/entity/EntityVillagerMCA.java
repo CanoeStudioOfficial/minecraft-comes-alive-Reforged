@@ -551,24 +551,50 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
 
     @Override
     protected SoundEvent getAmbientSound() {
-        if (world == null || get(IS_INFECTED)) {
+        if (world == null) {
             return null;
+        }
+        boolean female = EnumGender.byId(get(GENDER)) == EnumGender.FEMALE;
+        if (this.isChild()) {
+            return mca.core.minecraft.SoundsMCA.villager_baby_laugh;
+        }
+        if (this.isSleeping()) {
+            return female ? mca.core.minecraft.SoundsMCA.villager_female_snore : mca.core.minecraft.SoundsMCA.villager_male_snore;
+        }
+        if (get(IS_INFECTED)) {
+            return this.rand.nextBoolean()
+                    ? (female ? mca.core.minecraft.SoundsMCA.villager_female_cough : mca.core.minecraft.SoundsMCA.villager_male_cough)
+                    : null;
         }
         Mood mood = getMood();
         if (mood.getSoundInterval() > 0 && this.ticksExisted % mood.getSoundInterval() == 0) {
-            return EnumGender.byId(get(GENDER)) == EnumGender.FEMALE ? mood.getSoundFemale() : mood.getSoundMale();
+            return female ? mood.getSoundFemale() : mood.getSoundMale();
         }
         return null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource damageSourceIn) {
-        return SoundEvents.ENTITY_GENERIC_HURT;
+        boolean female = EnumGender.byId(get(GENDER)) == EnumGender.FEMALE;
+        return female ? mca.core.minecraft.SoundsMCA.villager_female_hurt : mca.core.minecraft.SoundsMCA.villager_male_hurt;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return get(IS_INFECTED) ? SoundEvents.ENTITY_ZOMBIE_DEATH : null;
+        if (get(IS_INFECTED)) {
+            return SoundEvents.ENTITY_ZOMBIE_DEATH;
+        }
+        boolean female = EnumGender.byId(get(GENDER)) == EnumGender.FEMALE;
+        return female ? mca.core.minecraft.SoundsMCA.villager_female_scream : mca.core.minecraft.SoundsMCA.villager_male_scream;
+    }
+
+    public void playWelcomeSound() {
+        if (world == null || this.isChild() || get(IS_INFECTED)) {
+            return;
+        }
+        boolean female = EnumGender.byId(get(GENDER)) == EnumGender.FEMALE;
+        playSound(female ? mca.core.minecraft.SoundsMCA.villager_female_greet : mca.core.minecraft.SoundsMCA.villager_male_greet,
+                getSoundVolume(), getSoundPitch());
     }
 
     @Override
@@ -632,6 +658,9 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                 }
             }
 
+            mca.village.Village homeVillage = mca.village.VillageManager.get(world).getVillage(getVillageId());
+            String homeVillageName = homeVillage == null ? "" : homeVillage.getName();
+
             if (isMarried()) {
                 UUID spouseUUID = get(SPOUSE_UUID).or(Constants.ZERO_UUID);
                 Optional<EntityVillagerMCA> spouse = Util.getEntityByUUID(world, spouseUUID, EntityVillagerMCA.class);
@@ -644,8 +673,10 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                     playerSaveData.widow();
                     EntityPlayer player = world.getPlayerEntityByUUID(spouseUUID);
                     if (player != null) {
+                        playerSaveData = PlayerSaveData.get(player);
                         player.sendMessage(new TextComponentString(Constants.Color.RED + MCA.getLocalizer().localize("notify.spousedied", get(VILLAGER_NAME), causeName)));
                     }
+                    playerSaveData.sendLetterOfCondolence(get(VILLAGER_NAME), homeVillageName);
                 }
             }
 
@@ -656,6 +687,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                     .forEach(e -> {
                         EntityPlayer player = (EntityPlayer) e;
                         player.sendMessage(new TextComponentString(Constants.Color.RED + MCA.getLocalizer().localize("notify.childdied", get(VILLAGER_NAME), causeName)));
+                        PlayerSaveData.get(player).sendLetterOfCondolence(get(VILLAGER_NAME), homeVillageName);
                     });
 
             EntityVillagerMCA loadedSpouse = null;

@@ -159,8 +159,11 @@ public class VillageManager extends WorldSavedData {
 
     private Village createVillage(EntityVillagerMCA villager) {
         int id = nextVillageId++;
-        String base = VILLAGE_NAMES[(id - 1) % VILLAGE_NAMES.length];
-        String name = id > VILLAGE_NAMES.length ? base + " " + id : base;
+        String name = mca.api.API.getRandomVillageName();
+        if (name.isEmpty()) {
+            String base = VILLAGE_NAMES[(id - 1) % VILLAGE_NAMES.length];
+            name = id > VILLAGE_NAMES.length ? base + " " + id : base;
+        }
         Village village = new Village(id, name, villager.getPosition());
         village.setRadius(MCA.getConfig().villageRadius);
         village.setAutoScan(MCA.getConfig().enableVillageAutoScan);
