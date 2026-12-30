@@ -9,7 +9,6 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextComponentString;
@@ -65,10 +64,5 @@ public class EntityAncientCultist extends EntityZombieVillagerMCA {
         if (!world.isRemote && cause != null && cause.getTrueSource() instanceof EntityPlayer) {
             MCACriterionTriggers.triggerGenericEvent((EntityPlayer) cause.getTrueSource(), "ancient_cultists");
         }
-    }
-
-    @Override
-    public ResourceLocation getTextureResourceLocation() {
-        return super.getTextureResourceLocation();
     }
 }

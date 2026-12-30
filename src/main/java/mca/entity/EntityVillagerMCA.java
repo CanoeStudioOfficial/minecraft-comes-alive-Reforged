@@ -1834,7 +1834,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
             } else {
                 this.tasks.addTask(1, new EntityAIAttackMelee(this, GUARD_MELEE_SPEED, false));
             }
-            this.tasks.addTask(2, new EntityAIMoveThroughVillage(this, GUARD_PATROL_SPEED, false));
+            this.tasks.addTask(2, new EntityAIPatrolVillage(this));
             this.tasks.addTask(4, new EntityAIMCAOpenDoor(this, true));
             this.tasks.addTask(8, new EntityAIMCAWander(this, GUARD_PATROL_SPEED, 80));
             this.tasks.addTask(9, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
@@ -1853,7 +1853,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
             } else {
                 this.tasks.addTask(1, new EntityAIAttackMelee(this, GUARD_MELEE_SPEED, false));
             }
-            this.tasks.addTask(2, new EntityAIMoveThroughVillage(this, GUARD_PATROL_SPEED, false));
+            this.tasks.addTask(2, new EntityAIPatrolVillage(this));
             this.tasks.addTask(8, new EntityAIMCAWander(this, GUARD_PATROL_SPEED, 80));
             this.tasks.addTask(9, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
             this.tasks.addTask(10, new EntityAILookIdle(this));
@@ -1904,6 +1904,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         removeCertainTasks(EntityAIAttackRanged.class);
         removeCertainTasks(EntityAIArcherGuard.class);
         removeCertainTasks(EntityAIMoveThroughVillage.class);
+        removeCertainTasks(EntityAIPatrolVillage.class);
         removeCertainTasks(EntityAIDefendFromTarget.class);
         removeCertainTasks(EntityAIAvoidEntity.class);
         removeCertainTasks(EntityAIWanderAvoidWater.class);

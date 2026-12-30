@@ -10,6 +10,7 @@ import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.item.ItemBow;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class EntityAIArcherGuard extends EntityAIBase {
@@ -20,6 +21,8 @@ public class EntityAIArcherGuard extends EntityAIBase {
     private static final double KITE_EXIT_DISTANCE_SQUARED = 81.0D;
     private static final int LOST_SIGHT_CANCEL_TICKS = 60;
     private static final int VISIBLE_TICKS_BEFORE_STRAFE = 20;
+    private static final float SHOT_YAW_TOLERANCE = 15.0F;
+    private static final float MAX_HEAD_YAW_OFFSET = 75.0F;
 
     private final EntityVillagerMCA archer;
     private final double moveSpeed;
@@ -156,7 +159,7 @@ public class EntityAIArcherGuard extends EntityAIBase {
             this.archer.setChargingRangedWeapon(true);
             if (!canSee && this.seeTime < -LOST_SIGHT_CANCEL_TICKS) {
                 this.archer.resetActiveHand();
-            } else if (canSee && this.archer.getItemInUseMaxCount() >= 20) {
+            } else if (canSee && this.archer.getItemInUseMaxCount() >= 20 && isAlignedForMovingShot(target)) {
                 int useTicks = this.archer.getItemInUseMaxCount();
                 this.archer.resetActiveHand();
                 this.archer.attackEntityWithRangedAttack(target, ItemBow.getArrowVelocity(useTicks));
@@ -280,6 +283,22 @@ public class EntityAIArcherGuard extends EntityAIBase {
         } else {
             this.seeTime--;
         }
+    }
+
+    /** 26.2 BowTask.isAlignedForMovingShot：移动中只允许在朝向对准目标时放箭。 */
+    private boolean isAlignedForMovingShot(EntityLivingBase target) {
+        if (this.archer.getNavigator().noPath()) {
+            return true;
+        }
+        double deltaX = target.posX - this.archer.posX;
+        double deltaZ = target.posZ - this.archer.posZ;
+        if (Math.abs(deltaX) <= 1.0E-5D && Math.abs(deltaZ) <= 1.0E-5D) {
+            return true;
+        }
+        float targetYaw = (float) Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
+        float headDiff = MathHelper.wrapDegrees(targetYaw - this.archer.rotationYawHead);
+        float bodyDiff = MathHelper.wrapDegrees(targetYaw - this.archer.renderYawOffset);
+        return Math.abs(headDiff) <= SHOT_YAW_TOLERANCE && Math.abs(bodyDiff) <= MAX_HEAD_YAW_OFFSET;
     }
 
     private boolean isRangedWeaponInMainhand() {

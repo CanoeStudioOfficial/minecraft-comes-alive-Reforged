@@ -13,10 +13,13 @@ import net.minecraft.util.math.BlockPos;
  * 26.2 EnterFavoredBuildingTask：图书管理员/制图师/牧师前往图书馆，守卫/弓箭手前往旅馆。
  */
 public class EntityAIEnterFavoredBuilding extends EntityAIBase {
+    private static final int TICKS_PER_MOOD = 1200;
+
     private final EntityVillagerMCA villager;
     private Building target;
     private int retryCooldown;
     private int repathCooldown;
+    private int lastMoodIncreaseTick;
 
     public EntityAIEnterFavoredBuilding(EntityVillagerMCA villager) {
         this.villager = villager;
@@ -46,8 +49,16 @@ public class EntityAIEnterFavoredBuilding extends EntityAIBase {
         if (village == null) {
             return false;
         }
+        // 26.2 EnterFavoredBuildingTask：身处喜爱的建筑内时缓慢恢复心情
+        if (isInsideBuildingOfType(village, favored, villager.getPosition())) {
+            if (villager.getMoodValue() < 0 && villager.ticksExisted > lastMoodIncreaseTick + TICKS_PER_MOOD) {
+                lastMoodIncreaseTick = villager.ticksExisted;
+                villager.modifyMoodValue(1);
+            }
+            return false;
+        }
         target = findNearestBuilding(village, favored, villager.getPosition());
-        if (target == null || target.contains(villager.getPosition())) {
+        if (target == null) {
             return false;
         }
         return villager.getDistanceSq(target.getAnchor()) > 9.0D;
@@ -92,7 +103,21 @@ public class EntityAIEnterFavoredBuilding extends EntityAIBase {
         }
     }
 
+    private boolean isInsideBuildingOfType(Village village, String type, BlockPos pos) {
+        for (Building building : village.getBuildings().values()) {
+            if (type.equals(building.getType()) && building.contains(pos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private String getFavoredBuilding(EntityVillagerMCA villager) {
+        // 26.2 优先使用心情对应的建筑（低落时想去旅馆/音乐店）
+        String moodBuilding = villager.getMood().getBuilding();
+        if (moodBuilding != null) {
+            return moodBuilding;
+        }
         if (villager.getProfessionForge() == null || villager.getProfessionForge().getRegistryName() == null) {
             return null;
         }

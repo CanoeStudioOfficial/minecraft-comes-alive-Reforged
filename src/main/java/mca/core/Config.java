@@ -59,6 +59,8 @@ public final class Config implements Serializable {
     public int giftDesaturationReset;
     public int greetHeartsThreshold;
     public int greetAfterDays;
+    public boolean allowAnyNightOwl;
+    public float nightOwlChance;
     public int villageRadius;
     public int villageScanRadius;
     public int villageScanInterval;
@@ -130,6 +132,8 @@ public final class Config implements Serializable {
         giftDesaturationReset = config.get("General", "Gift Desaturation Reset", 24000, "Time (in ticks) after which one gift desaturation entry is popped.").getInt();
         greetHeartsThreshold = config.get("General", "Greet Hearts Threshold", 75, "Minimum absolute hearts for a villager to greet a returning player.").getInt();
         greetAfterDays = config.get("General", "Greet After Days", 1, "Days a player must be away before a friendly villager greets them.").getInt();
+        allowAnyNightOwl = config.get("General", "Allow Any Night Owl", false, "Allow villagers to use the night-owl schedule like high-version MCA.").getBoolean();
+        nightOwlChance = (float) config.get("General", "Night Owl Chance", 0.5D, "Chance that a villager uses the night-owl or night-guard schedule when night owls are enabled.").getDouble();
         villageRadius = config.get("Village", "Village Radius", 64, "Default radius of an MCA village.").getInt();
         villageScanRadius = config.get("Village", "Building Scan Radius", 32, "Radius scanned around the village center for buildings.").getInt();
         villageScanInterval = config.get("Village", "Building Scan Interval", 6000, "Ticks between automatic building scans.").getInt();
