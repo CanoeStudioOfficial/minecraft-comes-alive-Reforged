@@ -136,16 +136,8 @@ public class TileTombstone extends TileEntitySign implements ITickable {
         return null;
     }
 
-    public String getBuriedEntityName() {
-        return entityName == null ? "" : entityName;
-    }
-
     public boolean isResurrecting() {
         return resurrectionProgress > 0;
-    }
-
-    public boolean hasContent() {
-        return hasEntity() || !text.isEmpty();
     }
 
     private void setEntityData(@Nullable NBTTagCompound data, String name, int gender, String type) {

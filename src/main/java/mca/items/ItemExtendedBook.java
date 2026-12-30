@@ -29,10 +29,6 @@ public class ItemExtendedBook extends Item {
         setMaxStackSize(1);
     }
 
-    public Book getTemplateBook() {
-        return book;
-    }
-
     public Book createBook(World world, EntityPlayer player) {
         Book copy = book.copy();
         ItemStack stack = player.getHeldItemMainhand();

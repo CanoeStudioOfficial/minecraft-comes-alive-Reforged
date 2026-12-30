@@ -165,21 +165,4 @@ public class FamilyTreeView {
         return result;
     }
 
-    public static List<UUID> readUuidListTags(NBTTagCompound nbt, String key) {
-        return new ArrayList<>(readUuidList(nbt, key));
-    }
-
-    public static Map<UUID, Long> readGraves(NBTTagCompound nbt) {
-        Map<UUID, Long> result = new HashMap<>();
-        if (nbt != null && nbt.hasKey("nodes", 9)) {
-            NBTTagList list = nbt.getTagList("nodes", 10);
-            for (int i = 0; i < list.tagCount(); i++) {
-                NBTTagCompound tag = list.getCompoundTagAt(i);
-                if (tag.hasUniqueId("uuid") && tag.hasKey("gravePos")) {
-                    result.put(tag.getUniqueId("uuid"), tag.getLong("gravePos"));
-                }
-            }
-        }
-        return result;
-    }
 }

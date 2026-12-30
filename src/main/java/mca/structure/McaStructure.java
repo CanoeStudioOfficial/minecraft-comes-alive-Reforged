@@ -17,7 +17,6 @@ public final class McaStructure {
     private int width;
     private int height;
     private int length;
-    private String anchor;
     private List<String> palette = new ArrayList<>();
     private List<List<Integer>> blocks = new ArrayList<>();
 
@@ -37,14 +36,6 @@ public final class McaStructure {
 
     public int getLength() {
         return length;
-    }
-
-    public int getBlockCount() {
-        return blocks == null ? 0 : blocks.size();
-    }
-
-    public List<String> getPalette() {
-        return palette == null ? Collections.emptyList() : Collections.unmodifiableList(palette);
     }
 
     public List<ResolvedBlock> getResolvedBlocksInLayer(int layerY) {

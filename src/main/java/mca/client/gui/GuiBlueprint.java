@@ -41,7 +41,6 @@ import java.util.Map;
 public class GuiBlueprint extends GuiScreen {
     private static final double MIN_SCALE = 0.25D;
     private static final double MAX_SCALE = 8.0D;
-    private static final String[] SCALE_LABELS = {"gui.blueprint.scale.fit", "1:1", "1:2", "1:3", "1:4"};
 
     private static double savedMapScale = 1.0D;
     private static boolean savedFitScale = true;

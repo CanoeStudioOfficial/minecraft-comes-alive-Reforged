@@ -81,19 +81,11 @@ public class LongTermMemory {
         return expiresAt - now();
     }
 
-    public boolean hasMemory(String id) {
-        return getMemory(id) > 0L;
-    }
-
     public void forget(String id) {
         memories.remove(id);
     }
 
     public void clear() {
         memories.clear();
-    }
-
-    public Map<String, Long> getAll() {
-        return Collections.unmodifiableMap(memories);
     }
 }

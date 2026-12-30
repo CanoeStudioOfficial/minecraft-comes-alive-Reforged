@@ -37,14 +37,6 @@ public class EntityFishingBobberMCA extends Entity {
         return ownerUuid;
     }
 
-    public void setOwnerUuid(UUID uuid) {
-        ownerUuid = uuid;
-    }
-
-    public boolean isBobbing() {
-        return dataManager.get(BOBBING);
-    }
-
     public static EntityFishingBobberMCA cast(World world, EntityVillagerMCA owner, BlockPos target) {
         EntityFishingBobberMCA bobber = new EntityFishingBobberMCA(world);
         bobber.ownerUuid = owner.getUniqueID();

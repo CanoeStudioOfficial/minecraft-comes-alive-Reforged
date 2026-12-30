@@ -58,7 +58,6 @@ public class GuiVillagerEditor extends GuiScreen {
     private GuiTextField nameField;
     private GuiTextField professionField;
     private GuiTextField textureField;
-    private GuiTextField focusedField;
 
     private String workingName;
     private String workingProfession;

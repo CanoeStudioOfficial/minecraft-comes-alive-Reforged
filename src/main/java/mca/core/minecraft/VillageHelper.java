@@ -18,11 +18,6 @@ public class VillageHelper {
         world.getVillageCollection().getVillageList().forEach(v -> spawnGuards(world, v));
     }
 
-    public static void forceSpawnGuards(EntityPlayerMP player) {
-        Village nearestVillage = player.world.getVillageCollection().getNearestVillage(player.getPosition(), 100);
-        spawnGuards(player.world, nearestVillage);
-    }
-
     public static void forceRaid(EntityPlayerMP player) {
         Village nearestVillage = player.world.getVillageCollection().getNearestVillage(player.getPosition(), 100);
         startRaid(player.world, nearestVillage);

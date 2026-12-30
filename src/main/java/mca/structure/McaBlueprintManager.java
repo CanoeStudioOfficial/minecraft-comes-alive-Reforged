@@ -54,18 +54,4 @@ public final class McaBlueprintManager {
                 || player.getHeldItemOffhand().getItem() == ItemsMCA.BOOK_BLUEPRINT;
     }
 
-    private static int sampleMatches(World world, McaStructure structure, BlockPos anchor) {
-        java.util.List<McaStructure.ResolvedBlock> blocks = structure.getResolvedBlocks();
-        int sampleSize = Math.min(32, blocks.size());
-        int stride = Math.max(1, blocks.size() / sampleSize);
-        int matches = 0;
-        for (int i = 0; i < blocks.size() && matches <= sampleSize; i += stride) {
-            McaStructure.ResolvedBlock expected = blocks.get(i);
-            BlockPos target = new BlockPos(anchor.getX() - structure.getWidth() / 2 + expected.getX(), anchor.getY() - 1 + expected.getY(), anchor.getZ() - structure.getLength() / 2 + expected.getZ());
-            if (expected.matches(world.getBlockState(target))) {
-                matches++;
-            }
-        }
-        return matches;
-    }
 }

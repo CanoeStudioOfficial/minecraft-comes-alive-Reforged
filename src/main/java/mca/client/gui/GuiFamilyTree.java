@@ -799,25 +799,6 @@ public class GuiFamilyTree extends GuiScreen {
         return rows;
     }
 
-    private String generationLabel(int generation) {
-        if (generation > 1) {
-            return "grandparent";
-        }
-        if (generation == 1) {
-            return "parent";
-        }
-        if (generation == 0) {
-            return "self";
-        }
-        if (generation == -1) {
-            return "child";
-        }
-        if (generation < -1) {
-            return "grandchild";
-        }
-        return "relative";
-    }
-
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         long now = System.currentTimeMillis();

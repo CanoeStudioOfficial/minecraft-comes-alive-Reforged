@@ -109,10 +109,6 @@ public class EntityGrimReaper extends EntityMob {
         }
     }
 
-    public boolean hasEntityToAttack() {
-        return this.getAttackTarget() != null;
-    }
-
     @Override
     public void onStruckByLightning(EntityLightningBolt entity) {
         return;

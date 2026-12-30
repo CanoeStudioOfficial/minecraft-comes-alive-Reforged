@@ -191,16 +191,6 @@ public final class Mourning {
         return time >= 12_000L && time < 23_000L;
     }
 
-    public static boolean isKnownInvalidSite(EntityVillagerMCA villager) {
-        BlockPos site = villager == null ? null : villager.getMourningSite();
-        if (site == null) {
-            return true;
-        }
-        return villager.world != null
-                && villager.world.isBlockLoaded(site)
-                && !isMournableTombstone(villager.world, site);
-    }
-
     public static boolean isAssignedGraveUnsafe(EntityVillagerMCA villager) {
         if (villager == null || villager.world == null) {
             return false;

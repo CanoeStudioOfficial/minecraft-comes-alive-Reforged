@@ -57,32 +57,6 @@ public class Genetics {
         return !entity.get(EntityVillagerMCA.GENETICS).getKeySet().isEmpty();
     }
 
-    public void saveInheritance(NBTTagCompound tag) {
-        if (tag == null) {
-            return;
-        }
-        NBTTagCompound compound = getCompound();
-        for (GeneType type : GENOMES) {
-            tag.setFloat(type.key, compound.hasKey(type.key) ? compound.getFloat(type.key) : DEFAULT_GENE);
-        }
-    }
-
-    public void loadInheritance(NBTTagCompound tag) {
-        if (tag == null) {
-            return;
-        }
-        NBTTagCompound compound = new NBTTagCompound();
-        for (GeneType type : GENOMES) {
-            if (tag.hasKey(type.key)) {
-                compound.setFloat(type.key, MathHelper.clamp(tag.getFloat(type.key), 0.0F, 1.0F));
-            }
-        }
-        if (!compound.getKeySet().isEmpty()) {
-            setCompound(compound);
-            entity.onGeneticsChanged();
-        }
-    }
-
     public float getGene(GeneType type) {
         NBTTagCompound compound = entity.get(EntityVillagerMCA.GENETICS);
         return compound.hasKey(type.key) ? compound.getFloat(type.key) : DEFAULT_GENE;
@@ -101,10 +75,6 @@ public class Genetics {
 
     public float getHorizontalScaleFactor() {
         return 0.75F + getGene(WIDTH) / 2.0F;
-    }
-
-    public float getBreastSize() {
-        return getGene(BREAST);
     }
 
     public int getNaturalEyeColor(boolean left) {

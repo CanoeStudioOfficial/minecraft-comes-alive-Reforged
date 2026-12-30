@@ -21,16 +21,6 @@ public class InventoryMCA extends InventoryBasic {
         this.villager = villager;
     }
 
-    public int getFirstSlotContainingItem(Item item) {
-        for (int i = 0; i < getSizeInventory(); i++) {
-            ItemStack stack = getStackInSlot(i);
-            if (!stack.isEmpty() && stack.getItem() == item) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     public boolean contains(Class<?> clazz) {
         for (int i = 0; i < getSizeInventory(); i++) {
             ItemStack stack = getStackInSlot(i);

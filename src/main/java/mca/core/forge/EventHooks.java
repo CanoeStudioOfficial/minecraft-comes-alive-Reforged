@@ -27,14 +27,10 @@ import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.inventory.ContainerFurnace;
-import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.stats.StatList;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -57,11 +53,6 @@ import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -100,10 +91,6 @@ public class EventHooks {
     private int reaperSummonTicks = 0;
     private BlockPos reaperSpawnPos = BlockPos.ORIGIN;
     private World reaperSpawnWorld = null;
-
-    // 熔炉婴儿熔炼进度追踪：每个熔炉记录上次输入来源和输出数量，以及尚未领取的熔炼次数。
-    private final Map<TileEntityFurnace, int[]> smeltLast = new HashMap<>();
-    private final Map<TileEntityFurnace, int[]> smeltPending = new HashMap<>();
 
     @SubscribeEvent
     public void onRegisterItems(RegistryEvent.Register<Item> event) {

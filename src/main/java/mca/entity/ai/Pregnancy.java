@@ -60,15 +60,6 @@ public class Pregnancy {
         mother.set(EntityVillagerMCA.BABY_IS_MALE, gender == EnumGender.MALE);
     }
 
-    public boolean hasConception() {
-        return conception != null && !conception.getKeySet().isEmpty();
-    }
-
-    @Nullable
-    public NBTTagCompound getConception() {
-        return conception == null ? null : conception.copy();
-    }
-
     public void writeToNbt(NBTTagCompound nbt) {
         if (conception != null) {
             nbt.setTag(CONCEPTION_NBT_KEY, conception.copy());

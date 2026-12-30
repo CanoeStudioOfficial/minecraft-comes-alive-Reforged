@@ -207,26 +207,6 @@ public class FamilyTreeNode {
         return isValid(child) && children.add(child);
     }
 
-    public boolean removeChild(UUID child) {
-        return children.remove(child);
-    }
-
-    public Set<UUID> getPendingBirths() {
-        return Collections.unmodifiableSet(pendingBirths);
-    }
-
-    public boolean addPendingBirth(UUID otherParent) {
-        return isValid(otherParent) && pendingBirths.add(otherParent);
-    }
-
-    public boolean removePendingBirth(UUID otherParent) {
-        return pendingBirths.remove(otherParent);
-    }
-
-    public void clearPendingBirths() {
-        pendingBirths.clear();
-    }
-
     @Override
     public boolean equals(Object object) {
         return object instanceof FamilyTreeNode && ((FamilyTreeNode) object).id.equals(id);

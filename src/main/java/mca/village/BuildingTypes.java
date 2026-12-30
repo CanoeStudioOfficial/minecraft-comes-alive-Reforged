@@ -9,7 +9,6 @@ import mca.core.minecraft.BlocksMCA;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBed;
 import net.minecraft.init.Blocks;
-import net.minecraft.util.ResourceLocation;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -409,10 +408,6 @@ public final class BuildingTypes {
         int colon = name.indexOf(':');
         String path = colon >= 0 ? name.substring(colon + 1) : name;
         return fallbackBlock(path);
-    }
-
-    private static Block lookup(String namespace, String path) {
-        return Block.REGISTRY.getObject(new ResourceLocation(namespace, path));
     }
 
     private static Block fallbackBlock(String path) {

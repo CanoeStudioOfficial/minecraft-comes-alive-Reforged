@@ -50,15 +50,6 @@ public class ParentData {
         return data;
     }
 
-    public static ParentData fromVillager(EntityVillagerMCA villager) {
-        ParentData data = new ParentData();
-        data.parent1Name = villager.get(VILLAGER_NAME);
-        data.parent1UUID = villager.getUniqueID();
-        data.parent2Name = villager.get(SPOUSE_NAME);
-        data.parent2UUID = villager.get(SPOUSE_UUID).or(Constants.ZERO_UUID);
-        return data;
-    }
-
     public NBTTagCompound toNBT() {
         NBTTagCompound nbt = new NBTTagCompound();
         nbt.setUniqueId("parent1UUID", parent1UUID);
@@ -66,14 +57,6 @@ public class ParentData {
         nbt.setString("parent1Name", parent1Name);
         nbt.setString("parent2Name", parent2Name);
         return nbt;
-    }
-
-    public ParentData setParents(UUID parent1UUID, String parent1Name, UUID parent2UUID, String parent2Name) {
-        this.parent1UUID = parent1UUID;
-        this.parent2UUID = parent2UUID;
-        this.parent1Name = parent1Name;
-        this.parent2Name = parent2Name;
-        return this;
     }
 
     public Entity getParentEntity(World world, UUID uuid) {

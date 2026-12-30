@@ -44,10 +44,6 @@ public class PlayerHistory {
         return giftPresent;
     }
 
-    public int getGreetTimer() {
-        return greetTimer;
-    }
-
     public int getLastSeenDay() {
         return lastSeenDay;
     }

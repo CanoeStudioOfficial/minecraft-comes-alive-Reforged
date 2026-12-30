@@ -396,12 +396,6 @@ public class InteractionPredicate {
         return element != null && element.isJsonObject() ? element.getAsJsonObject() : new JsonObject();
     }
 
-    // asInt(JsonObject) 辅助：直接标量是在 register 时传入 JsonElement，
-    // 这里提供 JsonElement 版本给标量条件使用。
-    private static int asIntScalar(JsonElement element) {
-        return asInt(element);
-    }
-
     public interface Condition {
         float test(EntityVillagerMCA villager, EntityPlayer player);
     }

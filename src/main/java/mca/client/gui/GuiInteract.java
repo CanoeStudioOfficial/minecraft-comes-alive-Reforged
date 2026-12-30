@@ -665,10 +665,6 @@ public class GuiInteract extends GuiScreen {
         b.ifPresent(guiButtonEx -> guiButtonEx.enabled = true);
     }
 
-    private void enableAllButtons() {
-        buttonList.forEach((b) -> b.enabled = true);
-    }
-
     private void disableAllButtons() {
         for (GuiButton button : buttonList) {
             button.enabled = false;
