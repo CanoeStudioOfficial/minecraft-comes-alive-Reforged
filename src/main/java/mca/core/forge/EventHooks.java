@@ -264,6 +264,7 @@ public class EventHooks {
                 event.setResult(Event.Result.ALLOW);
             } else {
                 player.addStat(StatList.TALKED_TO_VILLAGER);
+                villager.setInteractingPlayer(player);
                 player.openGui(MCA.getInstance(), Constants.GUI_ID_INTERACT, player.world, villager.getEntityId(), 0, 0);
                 event.setResult(Event.Result.ALLOW);
             }

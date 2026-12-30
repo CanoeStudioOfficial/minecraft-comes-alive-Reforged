@@ -81,6 +81,7 @@ public final class Config implements Serializable {
     public float taxesFactor;
     public int taxSeason;
     public Map<String, Float> taxesMap = new LinkedHashMap<>();
+    public String[] unsafeBlocksToTeleportOn;
 
     public Config(FMLPreInitializationEvent event) {
         config = new Configuration(event.getSuggestedConfigurationFile());
@@ -177,6 +178,9 @@ public final class Config implements Serializable {
         if (taxesMap.isEmpty()) {
             taxesMap.put("minecraft:emerald", 1.0F);
         }
+        unsafeBlocksToTeleportOn = config.getStringList("Unsafe Blocks To Teleport On", "General",
+                new String[]{"#climbable", "#fence_gates", "#fences", "#fire", "#portals", "#slabs", "#stairs", "#trapdoors", "#walls"},
+                "Blocks or tags villagers will not teleport onto.");
         villagerMaxHealth = config.get("General", "Villager Max Health", 20, "Each villager's maximum health. 1 point equals 1 heart.").getInt();
         config.save();
     }

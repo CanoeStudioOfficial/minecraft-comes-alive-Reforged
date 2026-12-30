@@ -84,7 +84,10 @@ public class EntityAIGreetPlayer extends EntityAIBase {
             PlayerHistory history = villager.getPlayerHistoryFor(target.getUniqueID());
             int day = (int) (villager.world.getTotalWorldTime() / 24000L);
             history.setLastSeenDay(day);
-            villager.say(Optional.of(target), history.getHearts() < 0 ? "welcomeFoe" : "welcome");
+            String phrase = history.getHearts() < 0 ? "welcomeFoe" : "welcome";
+            // 26.2 GreetPlayerTask：通过 ConversationManager 投递，由 DeliverMessageTask 走近玩家后说出。
+            villager.getConversationManager().addMessage(
+                    new mca.entity.ai.ConversationManager.PhraseMessage(target, phrase));
         }
         target = null;
     }

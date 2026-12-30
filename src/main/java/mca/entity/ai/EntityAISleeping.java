@@ -1,12 +1,21 @@
 package mca.entity.ai;
 
-import mca.core.minecraft.ProfessionsMCA;
 import mca.entity.EntityVillagerMCA;
+import mca.entity.ai.pathfinding.BedApproachTarget;
+import mca.entity.ai.pathfinding.PathNavigateGroundMCA;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.pathfinding.Path;
 import net.minecraft.util.math.BlockPos;
+
+import javax.annotation.Nullable;
+import java.util.Set;
 
 public class EntityAISleeping extends AbstractEntityAIChore {
     private int retryCooldown;
+    @Nullable
+    private BedApproachTarget bedTarget;
+    @Nullable
+    private BlockPos targetPosition;
 
     public EntityAISleeping(EntityVillagerMCA villagerIn) {
         super(villagerIn);
@@ -25,7 +34,7 @@ public class EntityAISleeping extends AbstractEntityAIChore {
         }
 
         long time = villager.world.getWorldTime() % 24000L;
-        if (BlockPos.ORIGIN.equals(villager.get(EntityVillagerMCA.BED_POS)) && time < 16000) { //at tick 18000 villager without bed are allowed to automatically choose one
+        if (BlockPos.ORIGIN.equals(villager.get(EntityVillagerMCA.BED_POS)) && time < 16000) { //at tick 18000 villagers without bed are allowed to automatically choose one
             //wake up if still sleeping
             if (villager.isSleeping()) {
                 villager.stopSleeping();
@@ -74,20 +83,79 @@ public class EntityAISleeping extends AbstractEntityAIChore {
                 //TODO: notify the player?
                 villager.set(EntityVillagerMCA.BED_POS, BlockPos.ORIGIN);
                 retryCooldown = 100;
+                return;
             } else {
                 villager.set(EntityVillagerMCA.BED_POS, pos);
-                villager.startSleeping();
-            }
-        } else {
-            if (!villager.moveTowardsBlock(rememberedBed, 0.75)) {
-                retryCooldown = 100;
+                rememberedBed = pos;
             }
         }
+
+        bedTarget = BedApproachTarget.create(villager.world, rememberedBed).orElse(null);
+        if (bedTarget != null) {
+            if (bedTarget.isReached(villager, 2)) {
+                villager.startSleeping();
+                return;
+            }
+            targetPosition = chooseBedApproachTarget();
+            if (targetPosition == null) {
+                retryCooldown = 100;
+                return;
+            }
+            if (!moveToBedApproach(targetPosition)) {
+                retryCooldown = 100;
+            }
+        } else if (!villager.moveTowardsBlock(rememberedBed, 0.75)) {
+            retryCooldown = 100;
+        }
+    }
+
+    @Nullable
+    private BlockPos chooseBedApproachTarget() {
+        if (bedTarget == null || villager.world == null) {
+            return null;
+        }
+        Set<BlockPos> targets = bedTarget.getPathTargets(villager);
+        if (targets.isEmpty()) {
+            return null;
+        }
+        BlockPos nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (BlockPos target : targets) {
+            double distance = villager.getDistanceSq(target);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = target;
+            }
+        }
+        if (nearest == null) {
+            return null;
+        }
+        if (villager.getNavigator() instanceof PathNavigateGroundMCA) {
+            Path probe = ((PathNavigateGroundMCA) villager.getNavigator()).probePath(targets, 0);
+            if (probe != null && probe.getFinalPathPoint() != null) {
+                return new BlockPos(probe.getFinalPathPoint().x, probe.getFinalPathPoint().y,
+                        probe.getFinalPathPoint().z);
+            }
+        }
+        return nearest;
+    }
+
+    private boolean moveToBedApproach(BlockPos target) {
+        if (target == null) {
+            return false;
+        }
+        Path path = villager.getNavigator().getPathToPos(target);
+        if (path != null && villager.getNavigator().setPath(path, 0.75D)) {
+            return true;
+        }
+        return villager.moveTowardsBlock(target, 0.75D);
     }
 
     @Override
     public void resetTask() {
         super.resetTask();
+        bedTarget = null;
+        targetPosition = null;
         if (villager.isSleeping()) {
             villager.stopSleeping();
         }
@@ -97,6 +165,18 @@ public class EntityAISleeping extends AbstractEntityAIChore {
         if (villager.isSleeping()) {
             villager.setRotationYawHead(0.0f);
             villager.rotationYaw = 0.0f;
+            return;
+        }
+        if (bedTarget != null && bedTarget.isReached(villager, 2)) {
+            villager.startSleeping();
+            return;
+        }
+        if (villager.getNavigator().noPath() && targetPosition != null) {
+            if (bedTarget != null && bedTarget.isReached(villager, 3)) {
+                villager.startSleeping();
+            } else if (!moveToBedApproach(targetPosition)) {
+                retryCooldown = 100;
+            }
         }
     }
 

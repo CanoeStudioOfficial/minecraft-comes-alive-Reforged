@@ -98,6 +98,45 @@ public final class Mourning {
         villager.setMourningSite(grave);
     }
 
+    public static boolean canResumeScheduled(EntityVillagerMCA villager) {
+        if (villager == null || villager.world == null || villager.world.isRemote) {
+            return false;
+        }
+        if (!MCA.getConfig().enableMourning) {
+            pause(villager);
+            return false;
+        }
+        BlockPos site = villager.getMourningSite();
+        if (site == null) {
+            return false;
+        }
+        long now = villager.world.getTotalWorldTime();
+        if (villager.getMourningRetryAt() > now) {
+            return false;
+        }
+        if (isTemporarilyBlocked(villager)) {
+            return false;
+        }
+        if (!villager.world.isBlockLoaded(site) || !isMournableTombstone(villager.world, site)) {
+            finish(villager);
+            return false;
+        }
+        if (isAssignedGraveUnsafe(villager)) {
+            deferUnsafe(villager);
+            return false;
+        }
+        return true;
+    }
+
+    public static void resumeScheduled(EntityVillagerMCA villager) {
+        if (villager == null) {
+            return;
+        }
+        clearMovement(villager);
+        villager.setMourningRetryAt(0L);
+        lookAtGrave(villager);
+    }
+
     public static void finish(EntityVillagerMCA villager) {
         if (villager == null) {
             return;
@@ -107,6 +146,7 @@ public final class Mourning {
         villager.setMourningSite(null);
         villager.setMourningAmbient(false);
         villager.setMourningRetryAt(0L);
+        villager.setMourningPosition(null);
     }
 
     public static void pause(EntityVillagerMCA villager) {
@@ -339,6 +379,10 @@ public final class Mourning {
         if (world == null || villager == null || grave == null) {
             return null;
         }
+        BlockPos preferred = EnterGraveyardTask.findStandingPosition(world, villager, grave);
+        if (preferred != null) {
+            return preferred;
+        }
         BlockPos origin = new BlockPos(villager);
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;
@@ -370,13 +414,13 @@ public final class Mourning {
                 && hasCollision(world, pos.down());
     }
 
-    private static boolean hasCollision(World world, BlockPos pos) {
+    public static boolean hasCollision(World world, BlockPos pos) {
         if (!world.isBlockLoaded(pos)) {
             return true;
         }
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
-        return block.getCollisionBoundingBox(state, world, pos) != null;
+        return state.getCollisionBoundingBox(world, pos) != null;
     }
 
     @Nullable

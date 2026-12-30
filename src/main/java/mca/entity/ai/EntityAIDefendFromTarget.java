@@ -42,8 +42,17 @@ public class EntityAIDefendFromTarget extends EntityAIBase {
         if (entitylivingbase != null) {
             this.attacker.getLookHelper().setLookPositionWithEntity(entitylivingbase, 30.0F, 30.0F);
 
-            this.attacker.swingArm(EnumHand.MAIN_HAND);
+            EnumHand hand = this.attacker instanceof mca.entity.EntityVillagerMCA
+                    ? ((mca.entity.EntityVillagerMCA) this.attacker).getDominantHand()
+                    : EnumHand.MAIN_HAND;
+            this.attacker.swingArm(hand);
             this.attacker.attackEntityAsMob(entitylivingbase);
+
+            if (!entitylivingbase.isEntityAlive()
+                    && this.attacker instanceof mca.entity.ai.Messenger
+                    && this.attacker.getRNG().nextFloat() < 0.3F) {
+                ((mca.entity.ai.Messenger) this.attacker).sendChatToAllAround("villager.kill");
+            }
         }
     }
 

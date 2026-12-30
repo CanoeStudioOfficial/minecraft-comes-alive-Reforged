@@ -14,6 +14,7 @@ import mca.compat.TConstructCompat;
 import mca.entity.ai.*;
 import mca.entity.ai.relationship.RelationshipState;
 import mca.entity.ai.pathfinding.PathNavigateGroundMCA;
+import mca.entity.ai.pathfinding.TeleportBlockBlacklist;
 import mca.entity.data.ParentData;
 import mca.entity.data.PlayerHistory;
 import mca.entity.data.PlayerSaveData;
@@ -78,7 +79,7 @@ import java.util.*;
 import static net.minecraft.block.BlockBed.OCCUPIED;
 import static net.minecraft.block.BlockBed.PART;
 
-public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMob {
+public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMob, mca.entity.ai.Messenger {
     public static final int VANILLA_CAREER_ID_FIELD_INDEX = 13;
     public static final int VANILLA_CAREER_LEVEL_FIELD_INDEX = 14;
 
@@ -156,6 +157,16 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     private UUID lastHitByPlayer;
     private long lastHitByPlayerTime;
 
+    private final mca.entity.ai.ConversationManager conversationManager = new mca.entity.ai.ConversationManager(this);
+    private UUID interactingPlayerUUID;
+    private long interactingPlayerExpire;
+    private boolean wearsArmor;
+    private boolean armorWearEnabled = true;
+    private boolean hideDefaultEquipment;
+    private mca.entity.ai.RangedCombatState rangedCombatState = mca.entity.ai.RangedCombatState.HOLD;
+    @Nullable
+    private BlockPos mourningPosition;
+
     private final LongTermMemory longTermMemory = new LongTermMemory(this);
     private final Traits traits = new Traits(this);
     private final Genetics genetics = new Genetics(this);
@@ -173,6 +184,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     public EntityVillagerMCA(World worldIn) {
         super(worldIn);
         inventory = new InventoryMCA(this);
+        this.moveHelper = new mca.entity.ai.MCAMoveHelper(this);
         configureDoorNavigation();
 
         // EntityLiving builds its task list before this constructor body runs. Rebuild it
@@ -268,6 +280,179 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     @Override
     protected PathNavigate createNavigator(World worldIn) {
         return new PathNavigateGroundMCA(this, worldIn);
+    }
+
+    @Override
+    public EntityVillagerMCA asMessenger() {
+        return this;
+    }
+
+    public mca.entity.ai.ConversationManager getConversationManager() {
+        return this.conversationManager;
+    }
+
+    public InventoryMCA getInventory() {
+        return this.inventory;
+    }
+
+    public void queueMessage(Entity receiver, String message) {
+        this.conversationManager.addMessage(receiver, message);
+    }
+
+    public void queueMessage(Entity receiver, String phraseId, Object... params) {
+        this.conversationManager.addMessage(receiver, phraseId, params);
+    }
+
+    @Nullable
+    public EntityPlayer getInteractingPlayer() {
+        if (interactingPlayerUUID == null || world == null) {
+            return null;
+        }
+        if (world.getTotalWorldTime() > interactingPlayerExpire) {
+            interactingPlayerUUID = null;
+            return null;
+        }
+        EntityPlayer player = world.getPlayerEntityByUUID(interactingPlayerUUID);
+        if (player == null || !player.isEntityAlive()) {
+            interactingPlayerUUID = null;
+            return null;
+        }
+        return player;
+    }
+
+    public void setInteractingPlayer(@Nullable EntityPlayer player) {
+        if (player == null || world == null) {
+            interactingPlayerUUID = null;
+            interactingPlayerExpire = 0L;
+            return;
+        }
+        interactingPlayerUUID = player.getUniqueID();
+        interactingPlayerExpire = world.getTotalWorldTime() + 200L;
+    }
+
+    public void clearInteractingPlayer() {
+        interactingPlayerUUID = null;
+        interactingPlayerExpire = 0L;
+    }
+
+    public boolean isUsingRecoveryFood() {
+        if (!isHandActive()) {
+            return false;
+        }
+        ItemStack active = getActiveItemStack();
+        return !active.isEmpty() && (active.getItem() instanceof net.minecraft.item.ItemFood
+                || active.getItem() instanceof net.minecraft.item.ItemPotion)
+                && isSafeConsumable(active);
+    }
+
+    /**
+     * 26.2 VillagerEntityMCA.canEat：含危险状态效果的食物/药水不作为恢复进食。
+     */
+    public boolean isSafeConsumable(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        if (stack.getItem() instanceof net.minecraft.item.ItemFood) {
+            Object potionEffect = ObfuscationReflectionHelper.getPrivateValue(net.minecraft.item.ItemFood.class,
+                    (net.minecraft.item.ItemFood) stack.getItem(), "potionId");
+            if (potionEffect instanceof net.minecraft.potion.PotionEffect
+                    && mca.entity.ai.StatusEffectDangerSet.isDangerous((net.minecraft.potion.PotionEffect) potionEffect)) {
+                return false;
+            }
+        }
+        for (net.minecraft.potion.PotionEffect effect : net.minecraft.potion.PotionUtils.getEffectsFromStack(stack)) {
+            if (mca.entity.ai.StatusEffectDangerSet.isDangerous(effect)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean isWearingArmor() {
+        return wearsArmor;
+    }
+
+    public void setWearsArmor(boolean wearsArmor) {
+        this.wearsArmor = wearsArmor;
+    }
+
+    public boolean isArmorWearEnabled() {
+        return armorWearEnabled;
+    }
+
+    public void setArmorWearEnabled(boolean enabled) {
+        this.armorWearEnabled = enabled;
+    }
+
+    public boolean isHideDefaultEquipment() {
+        return hideDefaultEquipment;
+    }
+
+    public void setHideDefaultEquipment(boolean hide) {
+        this.hideDefaultEquipment = hide;
+    }
+
+    public mca.entity.ai.RangedCombatState getRangedCombatState() {
+        return rangedCombatState;
+    }
+
+    public void setRangedCombatState(mca.entity.ai.RangedCombatState state) {
+        this.rangedCombatState = state == null ? mca.entity.ai.RangedCombatState.HOLD : state;
+    }
+
+    public boolean isLeftHanded() {
+        return traits.hasTrait(Traits.LEFT_HANDED);
+    }
+
+    public EnumHand getDominantHand() {
+        return isLeftHanded() ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND;
+    }
+
+    public EnumHand getOpposingHand() {
+        return isLeftHanded() ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
+    }
+
+    public EntityEquipmentSlot getDominantSlot() {
+        return isLeftHanded() ? EntityEquipmentSlot.OFFHAND : EntityEquipmentSlot.MAINHAND;
+    }
+
+    public EntityEquipmentSlot getOpposingSlot() {
+        return isLeftHanded() ? EntityEquipmentSlot.MAINHAND : EntityEquipmentSlot.OFFHAND;
+    }
+
+    public int getVillagerCareerLevel() {
+        try {
+            Integer level = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, this, VANILLA_CAREER_LEVEL_FIELD_INDEX);
+            return level == null ? 1 : Math.max(1, level);
+        } catch (RuntimeException e) {
+            return 1;
+        }
+    }
+
+    @Nullable
+    public BlockPos getMourningPosition() {
+        return mourningPosition;
+    }
+
+    public void setMourningPosition(@Nullable BlockPos mourningPosition) {
+        this.mourningPosition = mourningPosition;
+    }
+
+    @Override
+    public boolean attemptTeleport(double x, double y, double z) {
+        if (TeleportBlockBlacklist.isBlocked(world, x, y, z)) {
+            return false;
+        }
+        return super.attemptTeleport(x, y, z);
+    }
+
+    @Override
+    public void faceEntity(Entity entityIn, float maxYawIncrease, float maxPitchIncrease) {
+        super.faceEntity(entityIn, maxYawIncrease, maxPitchIncrease);
+        if (mca.entity.ai.RangedWeaponHelper.isHoldingSupportedWeapon(this)) {
+            // 远程战斗时保持身体朝向目标，避免横移/后撤瞬间身体背对敌人。
+            this.rotationYawHead = this.rotationYaw;
+        }
     }
 
     public <T> T get(DataParameter<T> key) {
@@ -540,6 +725,7 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         super.onUpdate();
         updateSwinging();
         updateSleeping();
+        tickCombatFacing();
 
         if (world.isRemote && interactionAnimationTicks > 0) {
             interactionAnimationTicks--;
@@ -888,11 +1074,16 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                 return getDefaultMainHandStack(profession, getVanillaCareer());
             }
         } else {
-            return inventory.getBestArmorOfType(slotIn);
+            boolean military = getProfessionForge() != null && (ProfessionsMCA.isMilitaryProfession(getProfessionForge())
+                    || getProfessionForge() == ProfessionsMCA.bandit);
+            return !military || wearsArmor ? inventory.getBestArmorOfType(slotIn) : ItemStack.EMPTY;
         }
     }
 
     private ItemStack getDefaultMainHandStack(VillagerRegistry.VillagerProfession profession, VillagerRegistry.VillagerCareer career) {
+        if (hideDefaultEquipment) {
+            return ItemStack.EMPTY;
+        }
         if (defaultMainHandStack.isEmpty() || defaultMainHandProfession != profession || defaultMainHandCareer != career) {
             defaultMainHandProfession = profession;
             defaultMainHandCareer = career;
@@ -986,6 +1177,25 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
 
     public void setVanillaCareer(int careerId) {
         ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, this, careerId, VANILLA_CAREER_ID_FIELD_INDEX);
+    }
+
+    private void tickCombatFacing() {
+        if (!mca.entity.ai.RangedWeaponHelper.isHoldingSupportedWeapon(this)) {
+            return;
+        }
+        boolean aiming = rangedCombatState != null && rangedCombatState.permitsAiming(this);
+        if (aiming) {
+            this.renderYawOffset = approachAngle(this.renderYawOffset, this.rotationYawHead, 30.0F);
+        } else if (this.rotationYawHead != this.renderYawOffset) {
+            this.rotationYawHead = approachAngle(this.rotationYawHead, this.renderYawOffset, 30.0F);
+        }
+    }
+
+    private static float approachAngle(float from, float to, float maxDelta) {
+        float delta = MathHelper.wrapDegrees(to - from);
+        if (delta > maxDelta) delta = maxDelta;
+        if (delta < -maxDelta) delta = -maxDelta;
+        return from + delta;
     }
 
     private void setSizeForAge() {
@@ -1710,7 +1920,13 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
     @Override
     protected void initEntityAI() {
         configureDoorNavigation();
+        this.tasks.addTask(0, new EntityAIStay(this));
+        this.tasks.addTask(0, new EntityAIGrieve(this));
         this.tasks.addTask(0, new EntityAIMournAtGrave(this));
+        this.tasks.addTask(1, new EntityAIDeliverMessage(this));
+        this.tasks.addTask(1, new EntityAIEquipment(this, mca.entity.ai.EntityAIEquipment::isOnDuty,
+                mca.entity.ai.EntityAIEquipment::resolveGuardSetOrNull));
+        this.tasks.addTask(3, new EntityAIInteract(this, 0.5F));
         this.tasks.addTask(0, new EntityAIProspecting(this));
         this.tasks.addTask(0, new EntityAIHunting(this));
         this.tasks.addTask(0, new EntityAIChopping(this));
@@ -1829,6 +2045,12 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
         if (getProfessionForge() == ProfessionsMCA.bandit) {
             this.tasks.taskEntries.clear();
             this.tasks.addTask(0, new EntityAISwimming(this));
+            this.tasks.addTask(0, new EntityAIStay(this));
+            this.tasks.addTask(0, new EntityAIGrieve(this));
+            this.tasks.addTask(1, new EntityAIDeliverMessage(this));
+            this.tasks.addTask(1, new EntityAIEquipment(this, mca.entity.ai.EntityAIEquipment::isOnDuty,
+                    mca.entity.ai.EntityAIEquipment::resolveGuardSetOrNull));
+            this.tasks.addTask(3, new EntityAIInteract(this, 0.5F));
             if (isBanditArcher()) {
                 this.tasks.addTask(1, new EntityAIArcherGuard(this, GUARD_ARCHER_SPEED, 20, 15.0F));
             } else {
@@ -1854,13 +2076,18 @@ public class EntityVillagerMCA extends EntityVillager implements IRangedAttackMo
                 this.tasks.addTask(1, new EntityAIAttackMelee(this, GUARD_MELEE_SPEED, false));
             }
             this.tasks.addTask(2, new EntityAIPatrolVillage(this));
+            this.tasks.addTask(0, new EntityAISay(this, "villager.retreat", 100,
+                    e -> e.getHealth() < e.getMaxHealth() * 0.25F && e.get(EntityVillagerMCA.PANIC_TIMER) > 0));
+            this.tasks.addTask(0, new EntityAISay(this, "villager.attack", 160,
+                    e -> e.getHealth() >= e.getMaxHealth() * 0.25F && e.getAttackTarget() != null));
             this.tasks.addTask(8, new EntityAIMCAWander(this, GUARD_PATROL_SPEED, 80));
             this.tasks.addTask(9, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
             this.tasks.addTask(10, new EntityAILookIdle(this));
 
             this.targetTasks.addTask(0, new EntityAIHurtByTarget(this, false));
             this.targetTasks.addTask(1, new EntityAINearestAttackableTarget<>(this, EntityZombieVillagerMCA.class, 10, true, false, null));
-            this.targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityLivingBase.class, 20, false, false, target -> GuardTargeting.isGuardEnemy(this, target)));
+            this.targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityLivingBase.class, 20, false, false,
+                    target -> isGuardArcher() ? GuardTargeting.isPreferredRangedTarget(this, target) : GuardTargeting.isGuardEnemy(this, target)));
         } else {
             // Restore the movement layer present on vanilla villagers. MCA's profession
             // and chore tasks are layered on top of these instead of replacing them.

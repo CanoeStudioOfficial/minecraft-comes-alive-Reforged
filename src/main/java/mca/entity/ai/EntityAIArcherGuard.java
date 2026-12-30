@@ -13,16 +13,30 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.Optional;
+
+/**
+ * 26.2 ArcherMovementTask / BowTask / ExtendedCrossbowAttackTask / RangedCombatPositioning 的 1.12.2 整合移植。
+ * 包含 RangedCombatState 状态机、地形感知横移、抛物线/阻挡重定位、移动射击对齐和弩蓄力攻击。
+ */
 public class EntityAIArcherGuard extends EntityAIBase {
     private static final double KITE_SPEED = 0.85D;
     private static final double EMERGENCY_SPEED = 0.9D;
+    private static final double APPROACH_SPEED = 0.75D;
     private static final double EMERGENCY_DISTANCE_SQUARED = 12.25D;
     private static final double KITE_ENTER_DISTANCE_SQUARED = 36.0D;
     private static final double KITE_EXIT_DISTANCE_SQUARED = 81.0D;
+    private static final double KITE_SPEED_MODIFIER = 1.1D;
+    private static final double STRAFE_SPEED_MODIFIER = 1.0D;
     private static final int LOST_SIGHT_CANCEL_TICKS = 60;
     private static final int VISIBLE_TICKS_BEFORE_STRAFE = 20;
+    private static final int REPOSITION_INTERVAL_TICKS = 10;
+    private static final int REPOSITION_COOLDOWN_TICKS = 12;
+    private static final int RECOVER_TICKS = 8;
+    private static final int DANGER_DISTANCE_SQUARED = 225;
     private static final float SHOT_YAW_TOLERANCE = 15.0F;
     private static final float MAX_HEAD_YAW_OFFSET = 75.0F;
+    private static final int AIM_TIMEOUT_TICKS = 60;
 
     private final EntityVillagerMCA archer;
     private final double moveSpeed;
@@ -31,18 +45,23 @@ public class EntityAIArcherGuard extends EntityAIBase {
     private final float maxAttackDistanceSquared;
 
     private EntityLivingBase attackTarget;
+    private RangedCombatState state = RangedCombatState.HOLD;
     private int attackTime = -1;
     private int seeTime;
     private int repathCooldown;
+    private int repositionCooldown;
     private int strafingTime = -1;
     private int crossbowChargeTicks;
+    private int recoverTicks;
+    private int aimTicks;
     private boolean strafingClockwise;
     private boolean kiting;
+    private boolean shotBlocked;
 
     public EntityAIArcherGuard(EntityVillagerMCA archer, double moveSpeed, int attackCooldown, float maxAttackDistance) {
         this.archer = archer;
         this.moveSpeed = moveSpeed;
-        this.attackCooldown = attackCooldown;
+        this.attackCooldown = Math.max(1, attackCooldown);
         this.maxAttackDistance = maxAttackDistance;
         this.maxAttackDistanceSquared = maxAttackDistance * maxAttackDistance;
         this.setMutexBits(3);
@@ -54,7 +73,6 @@ public class EntityAIArcherGuard extends EntityAIBase {
         if (!isValidTarget(target)) {
             return false;
         }
-
         this.attackTarget = target;
         return isRangedWeaponInMainhand();
     }
@@ -68,6 +86,7 @@ public class EntityAIArcherGuard extends EntityAIBase {
     public void startExecuting() {
         super.startExecuting();
         clearRangedState(false);
+        setState(RangedCombatState.HOLD);
     }
 
     @Override
@@ -77,9 +96,14 @@ public class EntityAIArcherGuard extends EntityAIBase {
         this.attackTime = -1;
         this.seeTime = 0;
         this.repathCooldown = 0;
+        this.repositionCooldown = 0;
         this.strafingTime = -1;
         this.crossbowChargeTicks = 0;
+        this.recoverTicks = 0;
+        this.aimTicks = 0;
         this.kiting = false;
+        this.shotBlocked = false;
+        setState(RangedCombatState.HOLD);
         clearRangedState(true);
         this.archer.getNavigator().clearPath();
     }
@@ -90,15 +114,18 @@ public class EntityAIArcherGuard extends EntityAIBase {
         if (!isValidTarget(target)) {
             this.archer.setAttackTarget(null);
             clearRangedState(true);
+            setState(RangedCombatState.HOLD);
             return;
         }
 
         this.attackTarget = target;
-
         double distanceSquared = this.archer.getDistanceSq(target.posX, target.getEntityBoundingBox().minY, target.posZ);
         boolean canSee = this.archer.getEntitySenses().canSee(target);
         updateSeeTime(canSee);
+        tickCooldowns();
+        updateAimTime(canSee, distanceSquared);
         updateMovement(target, distanceSquared, canSee);
+
         ItemStack weapon = this.archer.getHeldItemMainhand();
         if (TConstructCompat.isCrossbow(weapon) || RetroFutureCompat.isCrossbow(weapon)) {
             updateCrossbowAttack(target, weapon, distanceSquared, canSee);
@@ -107,12 +134,43 @@ public class EntityAIArcherGuard extends EntityAIBase {
         }
     }
 
-    private void updateMovement(EntityLivingBase target, double distanceSquared, boolean canSee) {
+    private void tickCooldowns() {
         if (this.repathCooldown > 0) {
             this.repathCooldown--;
         }
+        if (this.repositionCooldown > 0) {
+            this.repositionCooldown--;
+        }
+        if (this.attackTime > 0) {
+            this.attackTime--;
+        }
+        if (this.recoverTicks > 0) {
+            this.recoverTicks--;
+        }
+    }
+
+    private void updateAimTime(boolean canSee, double distanceSquared) {
+        if (canSee && distanceSquared <= this.maxAttackDistanceSquared) {
+            this.aimTicks++;
+        } else {
+            this.aimTicks = 0;
+        }
+    }
+
+    private void setState(RangedCombatState state) {
+        this.state = state == null ? RangedCombatState.HOLD : state;
+        this.archer.setRangedCombatState(this.state);
+    }
+
+    private void updateMovement(EntityLivingBase target, double distanceSquared, boolean canSee) {
+        if (this.recoverTicks > 0) {
+            setState(RangedCombatState.RECOVER);
+            this.archer.getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
+            return;
+        }
 
         if (distanceSquared < EMERGENCY_DISTANCE_SQUARED) {
+            setState(RangedCombatState.EMERGENCY_FLEE);
             this.kiting = true;
             this.strafingTime = -1;
             this.archer.resetActiveHand();
@@ -120,8 +178,22 @@ public class EntityAIArcherGuard extends EntityAIBase {
             return;
         }
 
+        boolean shootable = distanceSquared <= this.maxAttackDistanceSquared
+                && canSee && RangedWeaponHelper.canShootFrom(this.archer,
+                new Vec3d(this.archer.posX, this.archer.posY, this.archer.posZ), target);
+        if (canSee && !shootable && this.repositionCooldown <= 0 && !RangedWeaponHelper.isFlyingTargetAboveRange(
+                this.archer, target, this.maxAttackDistanceSquared)) {
+            setState(RangedCombatState.REPOSITION);
+            this.shotBlocked = true;
+            this.strafingTime = -1;
+            repositionForShot(target);
+            return;
+        }
+        this.shotBlocked = false;
+
         boolean shouldKite = distanceSquared < (this.kiting ? KITE_EXIT_DISTANCE_SQUARED : KITE_ENTER_DISTANCE_SQUARED);
         if (shouldKite) {
+            setState(RangedCombatState.KITE);
             this.kiting = true;
             this.strafingTime = -1;
             moveAwayFrom(target, KITE_SPEED);
@@ -131,16 +203,22 @@ public class EntityAIArcherGuard extends EntityAIBase {
         this.kiting = false;
 
         if (distanceSquared > this.maxAttackDistanceSquared || this.seeTime < -10) {
+            setState(RangedCombatState.APPROACH);
             this.strafingTime = -1;
-            this.archer.getNavigator().tryMoveToEntityLiving(target, this.moveSpeed);
+            if (this.repathCooldown <= 0 || this.archer.getNavigator().noPath()) {
+                this.archer.getNavigator().tryMoveToEntityLiving(target, APPROACH_SPEED);
+                this.repathCooldown = REPOSITION_INTERVAL_TICKS;
+            }
             this.archer.getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
             return;
         }
 
         if (canSee && this.seeTime >= VISIBLE_TICKS_BEFORE_STRAFE) {
+            setState(RangedCombatState.STRAFE);
             this.archer.getNavigator().clearPath();
             strafeAround(target, distanceSquared);
         } else {
+            setState(RangedCombatState.HOLD);
             this.archer.getNavigator().clearPath();
             this.archer.getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
         }
@@ -148,30 +226,59 @@ public class EntityAIArcherGuard extends EntityAIBase {
 
     private void updateBowAttack(EntityLivingBase target, double distanceSquared, boolean canSee) {
         this.crossbowChargeTicks = 0;
+        EnumHand hand = RangedWeaponHelper.getBowHoldingHand(this.archer);
+        if (hand == null) {
+            hand = EnumHand.MAIN_HAND;
+        }
+
         if (this.attackTime > 0) {
-            this.attackTime--;
             this.archer.resetActiveHand();
             this.archer.setChargingRangedWeapon(false);
             return;
         }
 
         if (this.archer.isHandActive()) {
+            if (this.state == RangedCombatState.EMERGENCY_FLEE || this.state == RangedCombatState.RECOVER) {
+                this.archer.resetActiveHand();
+                this.archer.setChargingRangedWeapon(false);
+                this.aimTicks = 0;
+                return;
+            }
             this.archer.setChargingRangedWeapon(true);
             if (!canSee && this.seeTime < -LOST_SIGHT_CANCEL_TICKS) {
                 this.archer.resetActiveHand();
-            } else if (canSee && this.archer.getItemInUseMaxCount() >= 20 && isAlignedForMovingShot(target)) {
+                this.archer.setChargingRangedWeapon(false);
+                this.aimTicks = 0;
+            } else if (canSee && this.archer.getItemInUseMaxCount() >= 20
+                    && isAlignedForMovingShot(target)
+                    && (this.state != RangedCombatState.EMERGENCY_FLEE
+                    && (this.state != RangedCombatState.REPOSITION || this.aimTicks > 10))
+                    && RangedWeaponHelper.canShootFrom(this.archer,
+                    new Vec3d(this.archer.posX, this.archer.posY, this.archer.posZ), target)) {
                 int useTicks = this.archer.getItemInUseMaxCount();
                 this.archer.resetActiveHand();
+                this.archer.setChargingRangedWeapon(false);
                 this.archer.attackEntityWithRangedAttack(target, ItemBow.getArrowVelocity(useTicks));
                 this.attackTime = this.attackCooldown;
+                this.recoverTicks = RECOVER_TICKS;
+                this.repositionCooldown = REPOSITION_COOLDOWN_TICKS;
+                this.aimTicks = 0;
+                setState(RangedCombatState.RECOVER);
+            } else if (this.aimTicks > AIM_TIMEOUT_TICKS && this.state == RangedCombatState.STRAFE) {
+                this.archer.resetActiveHand();
+                this.archer.setChargingRangedWeapon(false);
+                this.aimTicks = 0;
             }
 
             return;
         }
 
         this.archer.setChargingRangedWeapon(false);
-        if (!this.kiting && canSee && distanceSquared <= this.maxAttackDistanceSquared && this.attackTime <= 0) {
-            this.archer.setActiveHand(EnumHand.MAIN_HAND);
+        if (this.state.permitsDrawing() && canSee && distanceSquared <= this.maxAttackDistanceSquared
+                && this.attackTime <= 0 && this.recoverTicks <= 0
+                && RangedWeaponHelper.canShootFrom(this.archer,
+                new Vec3d(this.archer.posX, this.archer.posY, this.archer.posZ), target)) {
+            this.archer.setActiveHand(hand);
         }
     }
 
@@ -179,12 +286,14 @@ public class EntityAIArcherGuard extends EntityAIBase {
         this.archer.resetActiveHand();
 
         if (this.attackTime > 0) {
-            this.attackTime--;
             clearRangedState(false);
             return;
         }
 
-        if (this.kiting || !canSee || distanceSquared > this.maxAttackDistanceSquared) {
+        if (this.kiting || this.recoverTicks > 0 || !canSee || distanceSquared > this.maxAttackDistanceSquared
+                || !this.state.permitsDrawing()
+                || !RangedWeaponHelper.canShootFrom(this.archer,
+                new Vec3d(this.archer.posX, this.archer.posY, this.archer.posZ), target)) {
             clearRangedState(false);
             return;
         }
@@ -200,6 +309,9 @@ public class EntityAIArcherGuard extends EntityAIBase {
             this.archer.setChargingRangedWeapon(false);
             this.crossbowChargeTicks = 0;
             this.attackTime = this.attackCooldown + 10;
+            this.recoverTicks = RECOVER_TICKS;
+            this.repositionCooldown = REPOSITION_COOLDOWN_TICKS;
+            setState(RangedCombatState.RECOVER);
         }
     }
 
@@ -222,6 +334,27 @@ public class EntityAIArcherGuard extends EntityAIBase {
         }
     }
 
+    private void repositionForShot(EntityLivingBase target) {
+        this.archer.getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
+        if (this.repathCooldown > 0 && !this.archer.getNavigator().noPath()) {
+            return;
+        }
+        for (int attempt = 0; attempt < 6; attempt++) {
+            Vec3d candidate = RandomPositionGenerator.findRandomTarget(this.archer, 8, 4);
+            if (candidate == null) {
+                continue;
+            }
+            if (RangedWeaponHelper.canShootFrom(this.archer,
+                    new Vec3d(candidate.x, candidate.y, candidate.z), target)
+                    && this.archer.getNavigator().tryMoveToXYZ(candidate.x, candidate.y, candidate.z, APPROACH_SPEED)) {
+                this.repathCooldown = REPOSITION_INTERVAL_TICKS;
+                this.repositionCooldown = REPOSITION_COOLDOWN_TICKS;
+                return;
+            }
+        }
+        this.repositionCooldown = 5;
+    }
+
     private void moveAwayFrom(EntityLivingBase target, double speed) {
         this.archer.faceEntity(target, 30.0F, 30.0F);
 
@@ -230,14 +363,19 @@ public class EntityAIArcherGuard extends EntityAIBase {
             Vec3d away = findUsefulAwayPosition(target, targetPos);
 
             if (away != null && this.archer.getNavigator().tryMoveToXYZ(away.x, away.y, away.z, speed)) {
-                this.repathCooldown = 10;
+                this.repathCooldown = REPOSITION_INTERVAL_TICKS;
                 return;
             }
 
             this.repathCooldown = 4;
         }
 
-        this.archer.getMoveHelper().strafe(-0.5F, this.strafingClockwise ? 0.45F : -0.45F);
+        float right = this.strafingClockwise ? 0.45F : -0.45F;
+        if (this.archer.getMoveHelper() instanceof MCAMoveHelper) {
+            ((MCAMoveHelper) this.archer.getMoveHelper()).strafe(-0.5F, right, KITE_SPEED_MODIFIER);
+        } else {
+            this.archer.getMoveHelper().strafe(-0.5F, right);
+        }
         if (this.archer.getRNG().nextInt(20) == 0) {
             this.strafingClockwise = !this.strafingClockwise;
         }
@@ -268,7 +406,12 @@ public class EntityAIArcherGuard extends EntityAIBase {
         }
 
         float forward = distanceSquared > this.maxAttackDistanceSquared * 0.75F ? 0.4F : 0.0F;
-        this.archer.getMoveHelper().strafe(forward, this.strafingClockwise ? 0.45F : -0.45F);
+        float right = this.strafingClockwise ? 0.45F : -0.45F;
+        if (this.archer.getMoveHelper() instanceof MCAMoveHelper) {
+            ((MCAMoveHelper) this.archer.getMoveHelper()).strafe(forward, right, STRAFE_SPEED_MODIFIER);
+        } else {
+            this.archer.getMoveHelper().strafe(forward, right);
+        }
         this.archer.faceEntity(target, 30.0F, 30.0F);
     }
 

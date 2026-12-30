@@ -72,6 +72,7 @@ public class EntityAIMournAtGrave extends EntityAIBase {
         long now = world == null ? 0L : world.getTotalWorldTime();
         assignedSite = villager.getMourningSite();
         standingPosition = null;
+        villager.setMourningPosition(null);
         arrived = false;
         remainingDialogues = 0;
         pathFailures = 0;
@@ -119,7 +120,7 @@ public class EntityAIMournAtGrave extends EntityAIBase {
             Mourning.finish(villager);
             return false;
         }
-        if (arrived && !Mourning.isWithinMourningArea(villager, site)) {
+        if (arrived && !EnterGraveyardTask.isWithinMourningArea(villager)) {
             Mourning.retry(villager);
             return false;
         }
@@ -137,7 +138,7 @@ public class EntityAIMournAtGrave extends EntityAIBase {
 
         if (!arrived) {
             Mourning.lookAtGrave(villager);
-            if (Mourning.isWithinMourningArea(villager, site)) {
+            if (EnterGraveyardTask.isWithinMourningArea(villager)) {
                 arrived = true;
                 standingPosition = null;
                 villager.getNavigator().clearPath();
@@ -151,7 +152,8 @@ public class EntityAIMournAtGrave extends EntityAIBase {
 
             if (standingPosition == null || now >= nextPathAttempt || villager.getNavigator().noPath()) {
                 if (standingPosition == null) {
-                    standingPosition = Mourning.findStandingPosition(world, villager, site);
+                    standingPosition = EnterGraveyardTask.findStandingPosition(world, villager, site);
+                    villager.setMourningPosition(standingPosition);
                 }
                 if (standingPosition == null) {
                     Mourning.noStandingPosition(villager);
@@ -200,6 +202,7 @@ public class EntityAIMournAtGrave extends EntityAIBase {
         }
         assignedSite = null;
         standingPosition = null;
+        villager.setMourningPosition(null);
         arrived = false;
         remainingDialogues = 0;
         pathFailures = 0;
